@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1625</width>
+    <height>736</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>MainWindow</string>
+  </property>
+  <property name="windowIcon">
+   <iconset>
+    <selectedon>:/Icone/Immagini/Icone/Caduceo.ico</selectedon>
+   </iconset>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">font: 9pt &quot;Segoe UI&quot;;</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <widget class="QFrame" name="frame">
+    <property name="geometry">
+     <rect>
+      <x>0</x>
+      <y>60</y>
+      <width>381</width>
+      <height>661</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">image: url(:/Immagini/Immagini/Caduceo.jpg);</string>
+    </property>
+    <property name="frameShape">
+     <enum>QFrame::Shape::StyledPanel</enum>
+    </property>
+    <property name="frameShadow">
+     <enum>QFrame::Shadow::Raised</enum>
+    </property>
+   </widget>
+   <widget class="QTabWidget" name="tableWidget">
+    <property name="enabled">
+     <bool>true</bool>
+    </property>
+    <property name="geometry">
+     <rect>
+      <x>376</x>
+      <y>60</y>
+      <width>1241</width>
+      <height>661</height>
+     </rect>
+    </property>
+    <property name="currentIndex">
+     <number>1</number>
+    </property>
+    <widget class="QWidget" name="tab">
+     <attribute name="title">
+      <string>Farmaci</string>
+     </attribute>
+     <widget class="QTableWidget" name="tableWidgetFarmaci">
+      <property name="enabled">
+       <bool>true</bool>
+      </property>
+      <property name="geometry">
+       <rect>
+        <x>0</x>
+        <y>0</y>
+        <width>1231</width>
+        <height>551</height>
+       </rect>
+      </property>
+      <property name="toolTip">
+       <string>La scheda farmaci è un diario dei farmaci</string>
+      </property>
+      <attribute name="horizontalHeaderMinimumSectionSize">
+       <number>8</number>
+      </attribute>
+      <attribute name="horizontalHeaderDefaultSectionSize">
+       <number>120</number>
+      </attribute>
+      <column>
+       <property name="text">
+        <string>Titolare</string>
+       </property>
+       <property name="toolTip">
+        <string>Titolare della ricetta</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Nome Farmaco</string>
+       </property>
+       <property name="toolTip">
+        <string>Nome del farmaco</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>mg/ml</string>
+       </property>
+       <property name="toolTip">
+        <string>Quantità principio attivo per dose</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Q.tà x confezione</string>
+       </property>
+       <property name="toolTip">
+        <string>Numero di pilllole o quantità di gocce/liquidi</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Conf. prescritte</string>
+       </property>
+       <property name="toolTip">
+        <string>Confezioni prescritte nella ricetta</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Tipologia</string>
+       </property>
+       <property name="toolTip">
+        <string>Tipologia di farmaco</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Ultima Ricetta</string>
+       </property>
+       <property name="toolTip">
+        <string>Data ultima ricetta</string>
+       </property>
+       <property name="whatsThis">
+        <string notr="true"/>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Prossima Ricetta</string>
+       </property>
+       <property name="toolTip">
+        <string>Data di quando sarà posssibile richiedere la prossima ricetta</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Ritirato</string>
+       </property>
+       <property name="toolTip">
+        <string>Specificare se  il farmaco è stato ritirato, default = No</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Ricetta</string>
+       </property>
+      </column>
+     </widget>
+     <widget class="QWidget" name="horizontalLayoutWidget">
+      <property name="geometry">
+       <rect>
+        <x>390</x>
+        <y>570</y>
+        <width>835</width>
+        <height>61</height>
+       </rect>
+      </property>
+      <layout class="QHBoxLayout" name="horizontalLayoutFarmaci">
+       <property name="spacing">
+        <number>20</number>
+       </property>
+       <property name="leftMargin">
+        <number>20</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>20</number>
+       </property>
+       <item>
+        <widget class="QPushButton" name="buttonVisualizzaUtenteSpecificoFarmaci">
+         <property name="text">
+          <string>Visualizza Utente Specifico</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonInserisciRicetta">
+         <property name="toolTip">
+          <string>Inserire una nuova ricetta</string>
+         </property>
+         <property name="text">
+          <string>Inserisci Ricetta</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonVisualizzaPromemoria">
+         <property name="text">
+          <string>Visualizza Promemoria</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonModifica">
+         <property name="toolTip">
+          <string>Modifica il record </string>
+         </property>
+         <property name="text">
+          <string>Modifica</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonRitirato">
+         <property name="toolTip">
+          <string>Inserire una nuova ricetta</string>
+         </property>
+         <property name="text">
+          <string>Ritirato</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonEliminaRecord">
+         <property name="toolTip">
+          <string>Inserire una nuova ricetta</string>
+         </property>
+         <property name="text">
+          <string>Elimina Record</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonEsci">
+         <property name="toolTip">
+          <string>Esce dal programma</string>
+         </property>
+         <property name="text">
+          <string>Esci</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+    <widget class="QWidget" name="tab_2">
+     <attribute name="title">
+      <string>Analisi</string>
+     </attribute>
+     <widget class="QTableWidget" name="tabellaAnalisi">
+      <property name="geometry">
+       <rect>
+        <x>0</x>
+        <y>0</y>
+        <width>1231</width>
+        <height>551</height>
+       </rect>
+      </property>
+      <attribute name="horizontalHeaderVisible">
+       <bool>true</bool>
+      </attribute>
+      <attribute name="horizontalHeaderDefaultSectionSize">
+       <number>154</number>
+      </attribute>
+      <attribute name="verticalHeaderDefaultSectionSize">
+       <number>30</number>
+      </attribute>
+      <attribute name="verticalHeaderStretchLastSection">
+       <bool>false</bool>
+      </attribute>
+      <column>
+       <property name="text">
+        <string>Titolare</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Prescrizione</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Esame</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Zona</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Specifico</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Data prescrizione</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Data Appuntamento</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Esito</string>
+       </property>
+      </column>
+     </widget>
+     <widget class="QWidget" name="horizontalLayoutWidget_2">
+      <property name="geometry">
+       <rect>
+        <x>583</x>
+        <y>570</y>
+        <width>641</width>
+        <height>61</height>
+       </rect>
+      </property>
+      <layout class="QHBoxLayout" name="horizontalLayoutAnalisi">
+       <property name="spacing">
+        <number>20</number>
+       </property>
+       <property name="leftMargin">
+        <number>20</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>20</number>
+       </property>
+       <item>
+        <widget class="QPushButton" name="buttonVisualizzaUtenteSpecificoAnalisi">
+         <property name="text">
+          <string>Visualizza Utente Specifico</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonInserisciRichietsaAnalisi">
+         <property name="toolTip">
+          <string>Inserisci una nuova richiesta di analisi o visita</string>
+         </property>
+         <property name="text">
+          <string>Inserisci Richiesta</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonAggiorna">
+         <property name="toolTip">
+          <string>Aggiorna l'analisi selezionata (es. inserisci esito o appuntamento)</string>
+         </property>
+         <property name="text">
+          <string>Aggiorna</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonEliminaRecord_2">
+         <property name="toolTip">
+          <string>Elimina l'analisi selezionata</string>
+         </property>
+         <property name="text">
+          <string>Elimina Record</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonEsci_2">
+         <property name="toolTip">
+          <string>Esce dal programma</string>
+         </property>
+         <property name="text">
+          <string>Esci</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="horizontalLayoutWidget_3">
+      <property name="geometry">
+       <rect>
+        <x>40</x>
+        <y>570</y>
+        <width>532</width>
+        <height>61</height>
+       </rect>
+      </property>
+      <layout class="QHBoxLayout" name="horizontalLayoutAnalisi_2">
+       <property name="spacing">
+        <number>20</number>
+       </property>
+       <property name="leftMargin">
+        <number>20</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>20</number>
+       </property>
+       <item>
+        <widget class="QPushButton" name="buttonVisualizzaPrescrizione">
+         <property name="toolTip">
+          <string>Visualizza il file PDF della prescrizione</string>
+         </property>
+         <property name="text">
+          <string>Visualizza Prescrizione</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonVisualizzaEsito">
+         <property name="toolTip">
+          <string>Visualizza il file PDF dell'esito</string>
+         </property>
+         <property name="text">
+          <string>Visualizza Esito</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </widget>
+   <widget class="QLabel" name="labelIntestazione">
+    <property name="geometry">
+     <rect>
+      <x>8</x>
+      <y>9</y>
+      <width>1251</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">font: 700 20pt &quot;Segoe UI&quot;;</string>
+    </property>
+    <property name="text">
+     <string>Scadenziario</string>
+    </property>
+   </widget>
+  </widget>
+ </widget>
+ <resources>
+  <include location="../resource.qrc"/>
+ </resources>
+ <connections/>
+</ui>

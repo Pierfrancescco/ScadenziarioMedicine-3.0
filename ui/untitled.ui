@@ -1,0 +1,102 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ui version="4.0">
+ <class>dialogElencoFarmaci</class>
+ <widget class="QDialog" name="dialogElencoFarmaci">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>659</width>
+    <height>300</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Dialog</string>
+  </property>
+  <widget class="QTableWidget" name="tableWidgetElencoFarmaci">
+   <property name="geometry">
+    <rect>
+     <x>5</x>
+     <y>11</y>
+     <width>641</width>
+     <height>241</height>
+    </rect>
+   </property>
+   <attribute name="horizontalHeaderDefaultSectionSize">
+    <number>139</number>
+   </attribute>
+   <column>
+    <property name="text">
+     <string>Nome</string>
+    </property>
+    <property name="toolTip">
+     <string>Nome del farmaco</string>
+    </property>
+   </column>
+   <column>
+    <property name="text">
+     <string>mg/ml</string>
+    </property>
+    <property name="toolTip">
+     <string>Quantità principio attivo per dose</string>
+    </property>
+   </column>
+   <column>
+    <property name="text">
+     <string>Tipologia</string>
+    </property>
+    <property name="toolTip">
+     <string>Tipologia del farmaco(Pillole, gocce...)</string>
+    </property>
+   </column>
+   <column>
+    <property name="text">
+     <string>Quantità per confzione</string>
+    </property>
+    <property name="toolTip">
+     <string>Quantità per ogni confezione</string>
+    </property>
+   </column>
+  </widget>
+  <widget class="QPushButton" name="buttonModifica">
+   <property name="geometry">
+    <rect>
+     <x>370</x>
+     <y>260</y>
+     <width>75</width>
+     <height>24</height>
+    </rect>
+   </property>
+   <property name="toolTip">
+    <string>Modifica il record</string>
+   </property>
+   <property name="accessibleName">
+    <string extracomment="Modifica il record" />
+   </property>
+   <property name="text">
+    <string>Modica</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="buttonEsci">
+   <property name="geometry">
+    <rect>
+     <x>470</x>
+     <y>260</y>
+     <width>75</width>
+     <height>24</height>
+    </rect>
+   </property>
+   <property name="toolTip">
+    <string>Esce dal pop-up</string>
+   </property>
+   <property name="accessibleName">
+    <string extracomment="Esce dal pop up" />
+   </property>
+   <property name="text">
+    <string>Esci</string>
+   </property>
+  </widget>
+ </widget>
+ <resources />
+ <connections />
+</ui>

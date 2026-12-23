@@ -1,0 +1,27 @@
+# Ambienti virtuali e cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Configurazione locale e segreti
+.env
+.env.*
+!.env.example
+
+# Database, backup e dati sanitari personali
+*.db
+*.sqlite
+*.sqlite3
+backups/
+csv/
+pdf/
+
+# File di sistema / IDE
+.DS_Store
+Thumbs.db

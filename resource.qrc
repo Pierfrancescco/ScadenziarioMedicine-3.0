@@ -1,0 +1,9 @@
+<RCC>
+  <qresource prefix="/"/>
+  <qresource prefix="Immagini">
+    <file>Immagini/Caduceo.jpg</file>
+  </qresource>
+  <qresource prefix="Icone">
+    <file>Immagini/Icone/Caduceo.ico</file>
+  </qresource>
+</RCC>
