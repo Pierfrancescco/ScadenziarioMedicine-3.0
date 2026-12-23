@@ -2,6 +2,7 @@
 
 ## Obiettivo
 Costruire da zero una nuova applicazione Python per la gestione di ricette/farmaci, analisi mediche, titolari e allegati PDF, orchestrando agenti in Antigravity. Il vecchio codice C++ non va replicato né rifattorizzato: va usato solo come riferimento di dominio e come sorgente per un eventuale importatore una tantum dei CSV storici.
+Il percorso del progetto creato in c++ è: G:\Laboratori\Laboratorio C++\ScadenziarioMedicine
 
 ## Stack e vincoli tecnici
 - Python 3.15+ con ambienti virtuali (`venv`).
