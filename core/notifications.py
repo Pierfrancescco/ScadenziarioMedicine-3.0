@@ -13,6 +13,7 @@ from core.services import FarmaciRepository
 
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MIN_SMTP_PASSWORD_LENGTH = 8
 
 
 @dataclass(frozen=True)
@@ -68,8 +69,10 @@ def save_smtp_credentials(
     clean_pwd = app_password.strip()
     if not clean_user:
         raise ValueError("L'indirizzo email mittente (SMTP_USER) è obbligatorio.")
-    if not clean_pwd:
-        raise ValueError("La password per le app è obbligatoria.")
+    if not clean_pwd or len(clean_pwd) < MIN_SMTP_PASSWORD_LENGTH:
+        raise ValueError(
+            f"La password deve contenere almeno {MIN_SMTP_PASSWORD_LENGTH} caratteri."
+        )
 
     existing = _parse_dotenv(env_path)
     existing.setdefault("SMTP_HOST", "smtp.gmail.com")

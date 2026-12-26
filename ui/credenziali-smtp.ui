@@ -140,7 +140,7 @@ QPushButton#buttonSalva:hover {
         <enum>QLineEdit::EchoMode::Password</enum>
        </property>
        <property name="placeholderText">
-        <string>Password per le app Google (16 caratteri)</string>
+        <string>Inserisci la password (minimo 8 caratteri)</string>
        </property>
       </widget>
      </item>

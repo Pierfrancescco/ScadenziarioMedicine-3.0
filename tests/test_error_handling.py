@@ -89,6 +89,13 @@ class ErrorHandlingAndAttachmentsTests(unittest.TestCase):
         self.assertEqual(loaded.app_password, "abcd efgh ijkl mnop")
         self.assertEqual(loaded.recipient, "dest@example.com")
 
+        with self.assertRaises(ValueError):
+            save_smtp_credentials(
+                env_path=env_file,
+                user="mittente@gmail.com",
+                app_password="short",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
