@@ -11,6 +11,7 @@ from email.message import EmailMessage
 from pathlib import Path
 
 from core.config import load_config
+from core.ignore_list import load_ignored_farmaci
 from core.notifications import NotificationService, SmtpSettings, load_smtp_settings
 from storage.database import db, init_database
 from storage.repository import PeeweeFarmaciRepository
@@ -77,6 +78,7 @@ def main() -> int:
         repo = PeeweeFarmaciRepository()
         days_before = args.days if args.days is not None else repo.get_notification_days(default=smtp_cfg.days_before)
         recipient = args.to or repo.get_notification_recipient(default=smtp_cfg.recipient)
+        ignored = load_ignored_farmaci(cfg.csv_dir / "farmaci-ignore.csv")
 
         service = NotificationService(
             repository=repo,
@@ -86,6 +88,7 @@ def main() -> int:
             recipient=recipient,
             days_before=days_before,
             dry_run=args.dry_run,
+            ignored_names=ignored,
         )
         if not due:
             logger.info("Nessuna ricetta in scadenza da notificare (preavviso=%d giorni).", days_before)

@@ -9,6 +9,7 @@ from pathlib import Path
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from core.config import AppConfig
+from core.ignore_list import load_ignored_farmaci
 from core.models import RicettaDTO
 from core.notifications import load_smtp_settings, save_smtp_credentials
 from core.services import FarmaciService
@@ -23,40 +24,19 @@ def _fmt_date(value: date | None) -> str:
 
 
 class SmtpCredentialsDialog(QtWidgets.QDialog):
-    """Dialog compatto per salvare email mittente e password per le app nel file .env."""
+    """Dialog per salvare email mittente e password per le app nel file .env."""
 
-    def __init__(self, current_user: str, parent: QtWidgets.QWidget | None = None) -> None:
+    def __init__(
+        self,
+        ui_path: Path,
+        current_user: str,
+        parent: QtWidgets.QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Credenziali SMTP Gmail")
-        self.setMinimumWidth(420)
-
-        layout = QtWidgets.QVBoxLayout(self)
-        form = QtWidgets.QFormLayout()
-
-        self.edit_user = QtWidgets.QLineEdit(current_user)
-        self.edit_user.setPlaceholderText("es. tuoindirizzo@gmail.com")
-        self.edit_password = QtWidgets.QLineEdit()
-        self.edit_password.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
-        self.edit_password.setPlaceholderText("Password per le app Google (16 caratteri)")
-
-        form.addRow("Email mittente:", self.edit_user)
-        form.addRow("Password app:", self.edit_password)
-        layout.addLayout(form)
-
-        info = QtWidgets.QLabel(
-            "Le credenziali vengono salvate solo nel file locale .env (escluso da Git)."
-        )
-        info.setStyleSheet("color: #475569; font-size: 11px;")
-        info.setWordWrap(True)
-        layout.addWidget(info)
-
-        buttons = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.StandardButton.Save
-            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        load_ui_safe(ui_path, self)
+        self.editUser.setText(current_user)
+        self.buttonSalva.clicked.connect(self.accept)
+        self.buttonAnnulla.clicked.connect(self.reject)
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -72,6 +52,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._service = service
         self._config = config
         self._filtro_titolare: str | None = None
+        self._mostra_storico: bool = False
         self._ricette_by_id: dict[int, RicettaDTO] = {}
 
         ui_path = self._config.base_dir / "ui" / "main.ui"
@@ -127,6 +108,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lineEditEmailNotifiche.editingFinished.connect(self._on_email_notifiche_changed)
         self.btnConfiguraEmail.clicked.connect(self._on_configura_email)
         self.btnSelezionaUtente.clicked.connect(self._on_seleziona_utente)
+        self.btnMostraStorico.toggled.connect(self._on_mostra_storico_toggled)
         self.btnInserisciRicetta.clicked.connect(self._on_inserisci_ricetta)
         self.btnVisualizzaRicetta.clicked.connect(self._on_visualizza_ricetta)
         self.btnRitirato.clicked.connect(self._on_ritirato)
@@ -136,7 +118,16 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def refresh_farmaci(self) -> None:
         try:
-            rows: list[RicettaDTO] = self._service.list_ricette(titolare=self._filtro_titolare)
+            ignored = (
+                None
+                if self._mostra_storico
+                else load_ignored_farmaci(self._config.csv_dir / "farmaci-ignore.csv")
+            )
+            rows: list[RicettaDTO] = self._service.list_ricette(
+                titolare=self._filtro_titolare,
+                ignored_names=ignored,
+                latest_only=not self._mostra_storico,
+            )
         except Exception as exc:
             logger.exception("Errore durante il caricamento delle ricette")
             QtWidgets.QMessageBox.critical(
@@ -214,14 +205,20 @@ class MainWindow(QtWidgets.QMainWindow):
     def _on_configura_email(self) -> None:
         env_path = self._config.base_dir / ".env"
         current = load_smtp_settings(env_path)
-        dialog = SmtpCredentialsDialog(current_user=current.user, parent=self)
+        ui_path = self._config.base_dir / "ui" / "credenziali-smtp.ui"
+        try:
+            dialog = SmtpCredentialsDialog(ui_path=ui_path, current_user=current.user, parent=self)
+        except FileNotFoundError as exc:
+            logger.exception("File .ui mancante")
+            QtWidgets.QMessageBox.critical(self, "Errore interfaccia", str(exc))
+            return
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return
         try:
             save_smtp_credentials(
                 env_path=env_path,
-                user=dialog.edit_user.text(),
-                app_password=dialog.edit_password.text(),
+                user=dialog.editUser.text(),
+                app_password=dialog.editPassword.text(),
                 recipient=self.lineEditEmailNotifiche.text().strip() or None,
             )
         except (ValueError, OSError) as exc:
@@ -257,6 +254,10 @@ class MainWindow(QtWidgets.QMainWindow):
         if not ok:
             return
         self._filtro_titolare = None if scelta == "Tutti" else scelta
+        self.refresh_farmaci()
+
+    def _on_mostra_storico_toggled(self, checked: bool) -> None:
+        self._mostra_storico = checked
         self.refresh_farmaci()
 
     def _on_inserisci_ricetta(self) -> None:

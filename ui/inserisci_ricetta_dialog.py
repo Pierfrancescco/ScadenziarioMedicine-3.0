@@ -9,6 +9,7 @@ from PyQt6 import QtCore, QtWidgets
 
 from core.attachments import archive_pdf
 from core.config import AppConfig
+from core.ignore_list import load_ignored_farmaci
 from core.models import FarmacoDTO, RicettaDTO
 from core.services import FarmaciService
 from ui.elenco_farmaci_dialog import ElencoFarmaciDialog
@@ -68,7 +69,11 @@ class InserisciRicettaDialog(QtWidgets.QDialog):
         self.comboBoxNome.clear()
         self._farmaci_by_key.clear()
         target_label: str | None = None
+        ignored = load_ignored_farmaci(self._config.csv_dir / "farmaci-ignore.csv")
+        editing_name = self._ricetta_to_edit.farmaco.strip().upper() if self._ricetta_to_edit else ""
         for farmaco in self._service.list_farmaci():
+            if farmaco.nome.strip().upper() in ignored and farmaco.nome.strip().upper() != editing_name:
+                continue
             label = f"{farmaco.nome} ({farmaco.mg})" if farmaco.mg else farmaco.nome
             self._farmaci_by_key[label] = farmaco
             self.comboBoxNome.addItem(label)

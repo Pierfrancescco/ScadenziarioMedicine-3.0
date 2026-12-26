@@ -89,11 +89,15 @@ def select_due_ricette(
     today: date,
     days_before: int = 7,
     include_overdue: bool = True,
+    ignored_names: set[str] | None = None,
 ) -> list[RicettaDTO]:
     """Filtra le ricette non ritirate in scadenza entro ``days_before`` giorni e non ancora notificate."""
     horizon = today + timedelta(days=days_before)
+    normalized_ignored = {n.strip().upper() for n in (ignored_names or set()) if n.strip()}
     due: list[RicettaDTO] = []
     for item in ricette:
+        if item.farmaco.strip().upper() in normalized_ignored:
+            continue
         if item.ritirato or item.prossima_ricetta is None:
             continue
         if item.ultima_notifica_inviata is not None:
@@ -159,10 +163,16 @@ class NotificationService:
         today: date | None = None,
         days_before: int = 7,
         dry_run: bool = False,
+        ignored_names: set[str] | None = None,
     ) -> tuple[list[RicettaDTO], str, str]:
         ref_date = today or date.today()
         all_ricette = self._repo.list_ricette()
-        due = select_due_ricette(all_ricette, today=ref_date, days_before=days_before)
+        due = select_due_ricette(
+            all_ricette,
+            today=ref_date,
+            days_before=days_before,
+            ignored_names=ignored_names,
+        )
         if not due:
             return [], "", ""
 

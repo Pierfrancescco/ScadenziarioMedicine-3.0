@@ -333,6 +333,12 @@ QFrame#frameBtn QPushButton:pressed {
     padding-bottom: 7px;
 }
 
+QFrame#frameBtn QPushButton:checked {
+    background-color: #dbeafe;
+    border: 1px solid #2563eb;
+    color: #1d4ed8;
+}
+
 QFrame#frameBtn QPushButton:disabled {
     background-color: #f1f5f9;
     border: 1px solid #e2e8f0;
@@ -404,7 +410,7 @@ QLineEdit:focus {
       <property name="minimumSize">
        <size>
         <width>0</width>
-        <height>32</height>
+        <height>28</height>
        </size>
       </property>
       <property name="cursor">
@@ -412,6 +418,13 @@ QLineEdit:focus {
       </property>
       <property name="toolTip">
        <string>Configura email mittente e password per le app Gmail</string>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">QPushButton#btnConfiguraEmail {
+    min-height: 18px;
+    padding: 4px 12px;
+    font-size: 13px;
+}</string>
       </property>
       <property name="text">
        <string>Credenziali SMTP...</string>
@@ -437,6 +450,22 @@ QLineEdit:focus {
          </property>
          <property name="text">
           <string>Seleziona Utente</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btnMostraStorico">
+         <property name="cursor">
+          <cursorShape>PointingHandCursor</cursorShape>
+         </property>
+         <property name="toolTip">
+          <string>Mostra tutte le ricette storiche e i farmaci sospesi</string>
+         </property>
+         <property name="text">
+          <string>Mostra Storico</string>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
          </property>
         </widget>
        </item>
@@ -549,6 +578,19 @@ QLineEdit:focus {
         </widget>
        </item>
       </layout>
+     </widget>
+     <widget class="Line" name="line">
+      <property name="geometry">
+       <rect>
+        <x>7</x>
+        <y>260</y>
+        <width>371</width>
+        <height>20</height>
+       </rect>
+      </property>
+      <property name="orientation">
+       <enum>Qt::Orientation::Horizontal</enum>
+      </property>
      </widget>
     </widget>
    </widget>

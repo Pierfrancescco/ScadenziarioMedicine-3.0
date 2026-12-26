@@ -5,6 +5,7 @@ from __future__ import annotations
 from PyQt6 import QtCore, QtWidgets
 
 from core.config import AppConfig
+from core.ignore_list import load_ignored_farmaci, toggle_ignored_farmaco
 from core.models import FarmacoDTO
 from core.services import FarmaciService
 from ui.ui_loader import load_ui_safe
@@ -41,19 +42,24 @@ class ElencoFarmaciDialog(QtWidgets.QDialog):
         self.tableWidgetElencoFarmaci.horizontalHeader().setStretchLastSection(True)
 
     def _connect_signals(self) -> None:
+        self.buttonToggleIgnore.clicked.connect(self._on_toggle_ignore)
         self.buttonModifica.clicked.connect(self._on_modifica)
         self.buttonElimina.clicked.connect(self._on_elimina)
         self.buttonEsci.clicked.connect(self.accept)
 
     def refresh_table(self) -> None:
         farmaci = self._service.list_farmaci()
+        ignored = load_ignored_farmaci(self._config.csv_dir / "farmaci-ignore.csv")
         self.tableWidgetElencoFarmaci.setRowCount(len(farmaci))
         for row_idx, item in enumerate(farmaci):
-            values = [item.nome, item.mg, item.tipologia, item.quantita]
+            stato = "Sospeso" if item.nome.strip().upper() in ignored else "Attivo"
+            values = [item.nome, item.mg, item.tipologia, item.quantita, stato]
             for col_idx, text in enumerate(values):
                 cell = QtWidgets.QTableWidgetItem(text)
                 if col_idx == 0 and item.id is not None:
                     cell.setData(QtCore.Qt.ItemDataRole.UserRole, item.id)
+                if col_idx == 4:
+                    cell.setFlags(cell.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
                 self.tableWidgetElencoFarmaci.setItem(row_idx, col_idx, cell)
         self.tableWidgetElencoFarmaci.resizeColumnsToContents()
 
@@ -72,6 +78,23 @@ class ElencoFarmaciDialog(QtWidgets.QDialog):
     def _cell_text(self, row: int, col: int) -> str:
         item = self.tableWidgetElencoFarmaci.item(row, col)
         return item.text().strip() if item is not None else ""
+
+    def _on_toggle_ignore(self) -> None:
+        selected = self._selected_row_and_id()
+        if selected is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona un farmaco.")
+            return
+        row, _ = selected
+        nome = self._cell_text(row, 0)
+        try:
+            suspended = toggle_ignored_farmaco(self._config.csv_dir / "farmaci-ignore.csv", nome)
+        except (ValueError, OSError) as exc:
+            QtWidgets.QMessageBox.warning(self, "Errore", str(exc))
+            return
+        self.changed = True
+        self.refresh_table()
+        stato_msg = "sospeso (aggiunto a farmaci-ignore.csv)" if suspended else "riattivato"
+        QtWidgets.QMessageBox.information(self, "Stato aggiornato", f"{nome} è stato {stato_msg}.")
 
     def _on_modifica(self) -> None:
         selected = self._selected_row_and_id()

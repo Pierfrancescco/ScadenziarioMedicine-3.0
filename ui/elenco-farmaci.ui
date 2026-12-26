@@ -160,6 +160,14 @@ QPushButton#buttonElimina:hover {
        <string>Quantità per ogni confezione</string>
       </property>
      </column>
+     <column>
+      <property name="text">
+       <string>Stato</string>
+      </property>
+      <property name="toolTip">
+       <string>Attivo o Sospeso (in farmaci-ignore.csv)</string>
+      </property>
+     </column>
     </widget>
    </item>
    <item>
@@ -167,6 +175,19 @@ QPushButton#buttonElimina:hover {
      <property name="spacing">
       <number>10</number>
      </property>
+     <item>
+      <widget class="QPushButton" name="buttonToggleIgnore">
+       <property name="cursor">
+        <cursorShape>PointingHandCursor</cursorShape>
+       </property>
+       <property name="toolTip">
+        <string>Aggiunge o rimuove il farmaco selezionato da farmaci-ignore.csv</string>
+       </property>
+       <property name="text">
+        <string>Sospendi / Riattiva</string>
+       </property>
+      </widget>
+     </item>
      <item>
       <spacer name="horizontalSpacerButtons">
        <property name="orientation">

@@ -108,9 +108,28 @@ class FarmaciService:
     def delete_farmaco(self, farmaco_id: int) -> bool:
         return self._repo.delete_farmaco(farmaco_id)
 
-    def list_ricette(self, titolare: str | None = None) -> list[RicettaDTO]:
+    def list_ricette(
+        self,
+        titolare: str | None = None,
+        ignored_names: set[str] | None = None,
+        latest_only: bool = False,
+    ) -> list[RicettaDTO]:
         filtro = titolare.strip() if titolare and titolare.strip() else None
         rows = self._repo.list_ricette(titolare=filtro)
+
+        if ignored_names:
+            normalized_ignored = {n.strip().upper() for n in ignored_names if n.strip()}
+            rows = [r for r in rows if r.farmaco.strip().upper() not in normalized_ignored]
+
+        if latest_only:
+            latest_map: dict[tuple[str, str], RicettaDTO] = {}
+            for r in rows:
+                key = (r.titolare.strip().lower(), r.farmaco.strip().lower())
+                prev = latest_map.get(key)
+                if prev is None or self._recency_key(r) > self._recency_key(prev):
+                    latest_map[key] = r
+            rows = list(latest_map.values())
+
         return sorted(
             rows,
             key=lambda r: (
@@ -120,6 +139,14 @@ class FarmaciService:
                 r.titolare.lower(),
                 r.farmaco.lower(),
             ),
+        )
+
+    @staticmethod
+    def _recency_key(ricetta: RicettaDTO) -> tuple[date, date, int]:
+        return (
+            ricetta.ultima_ricetta or date.min,
+            ricetta.prossima_ricetta or date.min,
+            ricetta.id or 0,
         )
 
     def create_ricetta(self, ricetta: RicettaDTO) -> RicettaDTO:

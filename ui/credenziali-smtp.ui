@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>dialogCredenzialiSmtp</class>
+ <widget class="QDialog" name="dialogCredenzialiSmtp">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>480</width>
+    <height>240</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Credenziali SMTP Gmail</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QDialog#dialogCredenzialiSmtp {
+    background-color: #ffffff;
+    font: 10pt "Segoe UI";
+}
+
+QLabel {
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QLabel#labelIntestazione {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+QLabel#labelInfo {
+    color: #475569;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+QLineEdit {
+    background-color: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 8px;
+    min-height: 24px;
+    font-size: 13px;
+}
+
+QLineEdit:focus {
+    border: 1px solid #2563eb;
+}
+
+QPushButton {
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #f1f6fb);
+    color: #1e293b;
+    border: 1px solid #c9d8e8;
+    border-radius: 8px;
+    padding: 7px 14px;
+    min-height: 28px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QPushButton:hover {
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #eef5fc, stop:1 #d6e7f8);
+    border: 1px solid #2563eb;
+    color: #1d4ed8;
+}
+
+QPushButton#buttonSalva {
+    background-color: #2563eb;
+    border: 1px solid #1d4ed8;
+    color: #ffffff;
+}
+
+QPushButton#buttonSalva:hover {
+    background-color: #1d4ed8;
+    color: #ffffff;
+}</string>
+  </property>
+  <layout class="QVBoxLayout" name="mainLayout">
+   <property name="spacing">
+    <number>12</number>
+   </property>
+   <property name="leftMargin">
+    <number>20</number>
+   </property>
+   <property name="topMargin">
+    <number>18</number>
+   </property>
+   <property name="rightMargin">
+    <number>20</number>
+   </property>
+   <property name="bottomMargin">
+    <number>18</number>
+   </property>
+   <item>
+    <widget class="QLabel" name="labelIntestazione">
+     <property name="text">
+      <string>Credenziali SMTP Gmail</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QFormLayout" name="formLayout">
+     <property name="labelAlignment">
+      <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+     </property>
+     <property name="horizontalSpacing">
+      <number>14</number>
+     </property>
+     <property name="verticalSpacing">
+      <number>10</number>
+     </property>
+     <item row="0" column="0">
+      <widget class="QLabel" name="labelUser">
+       <property name="text">
+        <string>Email mittente</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QLineEdit" name="editUser">
+       <property name="placeholderText">
+        <string>es. tuoindirizzo@gmail.com</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="labelPassword">
+       <property name="text">
+        <string>Password app</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QLineEdit" name="editPassword">
+       <property name="echoMode">
+        <enum>QLineEdit::EchoMode::Password</enum>
+       </property>
+       <property name="placeholderText">
+        <string>Password per le app Google (16 caratteri)</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelInfo">
+     <property name="text">
+      <string>Le credenziali vengono salvate solo nel file locale .env (escluso da Git).</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="buttonsLayout">
+     <property name="spacing">
+      <number>10</number>
+     </property>
+     <item>
+      <spacer name="horizontalSpacerButtons">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="buttonAnnulla">
+       <property name="cursor">
+        <cursorShape>PointingHandCursor</cursorShape>
+       </property>
+       <property name="text">
+        <string>Annulla</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="buttonSalva">
+       <property name="cursor">
+        <cursorShape>PointingHandCursor</cursorShape>
+       </property>
+       <property name="text">
+        <string>Salva</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <tabstops>
+  <tabstop>editUser</tabstop>
+  <tabstop>editPassword</tabstop>
+  <tabstop>buttonSalva</tabstop>
+  <tabstop>buttonAnnulla</tabstop>
+ </tabstops>
+ <resources/>
+ <connections/>
+</ui>
