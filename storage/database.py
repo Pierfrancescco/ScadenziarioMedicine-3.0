@@ -13,7 +13,7 @@ db = SqliteDatabase(None)
 
 def init_database(db_path: Path | str) -> SqliteDatabase:
     """Inizializza il database SQLite, attiva le foreign key e crea le tabelle."""
-    from storage.models import Farmaco, Ricetta, Tipologia, Titolare
+    from storage.models import AppSetting, Farmaco, Ricetta, Tipologia, Titolare
 
     path_str = str(db_path)
     if path_str != ":memory:":
@@ -30,7 +30,7 @@ def init_database(db_path: Path | str) -> SqliteDatabase:
         },
     )
     db.connect(reuse_if_open=True)
-    db.create_tables([Titolare, Tipologia, Farmaco, Ricetta], safe=True)
+    db.create_tables([Titolare, Tipologia, Farmaco, Ricetta, AppSetting], safe=True)
     _ensure_schema_migrations()
     return db
 

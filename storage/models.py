@@ -68,3 +68,13 @@ class Ricetta(BaseModel):
 
     class Meta:
         table_name = "ricette"
+
+
+class AppSetting(BaseModel):
+    """Coppia chiave/valore per le impostazioni persistenti dell'app."""
+
+    key = CharField(unique=True, max_length=100)
+    value = CharField(default="", max_length=255)
+
+    class Meta:
+        table_name = "app_settings"

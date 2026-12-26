@@ -27,7 +27,7 @@ background-color: rgb(255, 255, 255);</string>
      <rect>
       <x>8</x>
       <y>9</y>
-      <width>1881</width>
+      <width>1480</width>
       <height>31</height>
      </rect>
     </property>
@@ -51,6 +51,55 @@ border-radius: 10px;</string>
     </property>
     <property name="text">
      <string>Scadenziario</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="lblPreavviso">
+    <property name="geometry">
+     <rect>
+      <x>1510</x>
+      <y>9</y>
+      <width>165</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">font: 600 10pt &quot;Segoe UI&quot;;
+color: #334155;</string>
+    </property>
+    <property name="text">
+     <string>Preavviso scadenza:</string>
+    </property>
+    <property name="alignment">
+     <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+    </property>
+   </widget>
+   <widget class="QComboBox" name="comboPreavvisoGiorni">
+    <property name="geometry">
+     <rect>
+      <x>1685</x>
+      <y>9</y>
+      <width>195</width>
+      <height>31</height>
+     </rect>
+    </property>
+    <property name="cursor">
+     <cursorShape>PointingHandCursor</cursorShape>
+    </property>
+    <property name="toolTip">
+     <string>Giorni di anticipo per l'invio dell'email di promemoria</string>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QComboBox {
+    background-color: #f8fafc;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 10px;
+    font: 600 10pt &quot;Segoe UI&quot;;
+}
+QComboBox:hover {
+    border: 1px solid #2563eb;
+}</string>
     </property>
    </widget>
    <widget class="QFrame" name="mainFrame">
@@ -320,14 +369,17 @@ QFrame#frameBtn QPushButton:disabled {
         </widget>
        </item>
        <item>
-        <spacer name="horizontalSpacer_4">
+        <spacer name="verticalSpacer_3">
          <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
+          <enum>Qt::Orientation::Vertical</enum>
+         </property>
+         <property name="sizeType">
+          <enum>QSizePolicy::Policy::Minimum</enum>
          </property>
          <property name="sizeHint" stdset="0">
           <size>
-           <width>40</width>
-           <height>20</height>
+           <width>20</width>
+           <height>40</height>
           </size>
          </property>
         </spacer>
@@ -353,6 +405,22 @@ QFrame#frameBtn QPushButton:disabled {
         </widget>
        </item>
        <item>
+        <spacer name="verticalSpacer_2">
+         <property name="orientation">
+          <enum>Qt::Orientation::Vertical</enum>
+         </property>
+         <property name="sizeType">
+          <enum>QSizePolicy::Policy::Minimum</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>40</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item>
         <widget class="QPushButton" name="btnRitirato">
          <property name="cursor">
           <cursorShape>PointingHandCursor</cursorShape>
@@ -361,19 +429,6 @@ QFrame#frameBtn QPushButton:disabled {
           <string>Ritirato</string>
          </property>
         </widget>
-       </item>
-       <item>
-        <spacer name="horizontalSpacer">
-         <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>40</width>
-           <height>20</height>
-          </size>
-         </property>
-        </spacer>
        </item>
        <item>
         <widget class="QPushButton" name="btnModificaRecord">

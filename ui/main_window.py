@@ -36,6 +36,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self._load_images()
         self._configure_tables()
+        self._init_notification_days()
         self._connect_signals()
         self.refresh_farmaci()
 
@@ -59,7 +60,23 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tableFarmaci.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tableFarmaci.horizontalHeader().setStretchLastSection(True)
 
+    def _init_notification_days(self) -> None:
+        options = [1, 3, 5, 7, 10, 14, 21, 30]
+        saved = self._service.get_notification_days(default=7)
+        if saved not in options:
+            options = sorted(set(options + [saved]))
+        self.comboPreavvisoGiorni.blockSignals(True)
+        self.comboPreavvisoGiorni.clear()
+        for days in options:
+            label = f"{days} giorno" if days == 1 else f"{days} giorni"
+            self.comboPreavvisoGiorni.addItem(label, days)
+        idx = self.comboPreavvisoGiorni.findData(saved)
+        if idx >= 0:
+            self.comboPreavvisoGiorni.setCurrentIndex(idx)
+        self.comboPreavvisoGiorni.blockSignals(False)
+
     def _connect_signals(self) -> None:
+        self.comboPreavvisoGiorni.currentIndexChanged.connect(self._on_preavviso_changed)
         self.btnSelezionaUtente.clicked.connect(self._on_seleziona_utente)
         self.btnInserisciRicetta.clicked.connect(self._on_inserisci_ricetta)
         self.btnVisualizzaRicetta.clicked.connect(self._on_visualizza_ricetta)
@@ -102,6 +119,11 @@ class MainWindow(QtWidgets.QMainWindow):
             return None
         ricetta_id = item.data(QtCore.Qt.ItemDataRole.UserRole)
         return int(ricetta_id) if ricetta_id is not None else None
+
+    def _on_preavviso_changed(self, index: int) -> None:
+        days = self.comboPreavvisoGiorni.itemData(index)
+        if days is not None:
+            self._service.set_notification_days(int(days))
 
     def _on_seleziona_utente(self) -> None:
         titolari = ["Tutti"] + self._service.list_titolari()

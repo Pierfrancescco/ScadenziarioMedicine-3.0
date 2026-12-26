@@ -54,6 +54,8 @@ class FarmaciRepository(Protocol):
     def create_ricetta(self, ricetta: RicettaDTO) -> RicettaDTO: ...
     def set_ritirato(self, ricetta_id: int, ritirato: bool) -> bool: ...
     def delete_ricetta(self, ricetta_id: int) -> bool: ...
+    def get_notification_days(self, default: int = 7) -> int: ...
+    def set_notification_days(self, days: int) -> None: ...
 
 
 class FarmaciService:
@@ -101,3 +103,11 @@ class FarmaciService:
 
     def delete_ricetta(self, ricetta_id: int) -> bool:
         return self._repo.delete_ricetta(ricetta_id)
+
+    def get_notification_days(self, default: int = 7) -> int:
+        return self._repo.get_notification_days(default=default)
+
+    def set_notification_days(self, days: int) -> None:
+        if days < 0:
+            raise ValueError("I giorni di preavviso non possono essere negativi.")
+        self._repo.set_notification_days(days)

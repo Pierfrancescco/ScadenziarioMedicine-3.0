@@ -77,6 +77,13 @@ class NotificationTests(unittest.TestCase):
         _, body = build_notification_email(due, today=today)
         self.assertIn("SCADUTA da 2 giorni", body)
 
+    def test_notification_days_setting_persisted(self) -> None:
+        self.assertEqual(self.repo.get_notification_days(default=7), 7)
+        self.repo.set_notification_days(14)
+        self.assertEqual(self.repo.get_notification_days(default=7), 14)
+        self.repo.set_notification_days(3)
+        self.assertEqual(self.repo.get_notification_days(default=7), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

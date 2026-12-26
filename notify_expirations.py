@@ -45,13 +45,14 @@ def main() -> int:
 
     cfg = load_config()
     smtp_cfg = load_smtp_settings(cfg.base_dir / ".env")
-    days_before = args.days if args.days is not None else smtp_cfg.days_before
     recipient = args.to or smtp_cfg.recipient
 
     init_database(cfg.db_path)
     try:
+        repo = PeeweeFarmaciRepository()
+        days_before = args.days if args.days is not None else repo.get_notification_days(default=smtp_cfg.days_before)
         service = NotificationService(
-            repository=PeeweeFarmaciRepository(),
+            repository=repo,
             sender=GmailSmtpSender(smtp_cfg),
         )
         due, subject, body = service.notify_due_ricette(

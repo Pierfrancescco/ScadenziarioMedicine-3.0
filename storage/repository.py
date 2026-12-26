@@ -8,7 +8,7 @@ from peewee import JOIN
 
 from core.models import FarmacoDTO, RicettaDTO
 from storage.database import db
-from storage.models import Farmaco, Ricetta, Tipologia, Titolare
+from storage.models import AppSetting, Farmaco, Ricetta, Tipologia, Titolare
 
 
 def _get_or_create_tipologia(nome: str) -> Tipologia | None:
@@ -128,3 +128,22 @@ class PeeweeFarmaciRepository:
                 .where(Ricetta.id.in_(ricetta_ids))
                 .execute()
             )
+
+    def get_notification_days(self, default: int = 7) -> int:
+        row = AppSetting.get_or_none(AppSetting.key == "notification_days_before")
+        if row is None:
+            return default
+        try:
+            return int(row.value)
+        except ValueError:
+            return default
+
+    def set_notification_days(self, days: int) -> None:
+        with db.atomic():
+            row, created = AppSetting.get_or_create(
+                key="notification_days_before",
+                defaults={"value": str(days)},
+            )
+            if not created:
+                row.value = str(days)
+                row.save()
