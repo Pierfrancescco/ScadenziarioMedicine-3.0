@@ -1,0 +1,45 @@
+"""Gestione connessione SQLite (Peewee) e backup sicuro del database."""
+
+from __future__ import annotations
+
+import shutil
+from datetime import datetime
+from pathlib import Path
+
+from peewee import SqliteDatabase
+
+db = SqliteDatabase(None)
+
+
+def init_database(db_path: Path | str) -> SqliteDatabase:
+    """Inizializza il database SQLite, attiva le foreign key e crea le tabelle."""
+    from storage.models import Farmaco, Ricetta, Tipologia, Titolare
+
+    path_str = str(db_path)
+    if path_str != ":memory:":
+        Path(path_str).parent.mkdir(parents=True, exist_ok=True)
+
+    if not db.is_closed():
+        db.close()
+
+    db.init(
+        path_str,
+        pragmas={
+            "journal_mode": "wal" if path_str != ":memory:" else "memory",
+            "foreign_keys": 1,
+        },
+    )
+    db.connect(reuse_if_open=True)
+    db.create_tables([Titolare, Tipologia, Farmaco, Ricetta], safe=True)
+    return db
+
+
+def backup_database(db_path: Path, backup_dir: Path) -> Path | None:
+    """Crea una copia di backup timestampata del file SQLite prima di import/export."""
+    if not db_path.is_file():
+        return None
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dest = backup_dir / f"{db_path.stem}_{timestamp}{db_path.suffix}"
+    shutil.copy2(db_path, dest)
+    return dest

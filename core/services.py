@@ -1,0 +1,103 @@
+"""Servizi di dominio e validazione per la tab Farmaci (senza dipendenze UI/ORM)."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Protocol
+
+from core.models import FarmacoDTO, RicettaDTO
+
+_DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y")
+
+
+def parse_date_flexible(raw_value: str | date | None) -> date | None:
+    """Converte stringhe data comuni (ISO o italiane) in ``date``, oppure None se vuote."""
+    if raw_value is None:
+        return None
+    if isinstance(raw_value, date):
+        return raw_value
+    text = raw_value.strip()
+    if not text:
+        return None
+    for fmt in _DATE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    raise ValueError(f"Formato data non valido: {raw_value!r}")
+
+
+def parse_bool_flexible(raw_value: str | bool | int | None) -> bool:
+    """Converte rappresentazioni testuali/numeriche comuni in booleano."""
+    if isinstance(raw_value, bool):
+        return raw_value
+    if isinstance(raw_value, int):
+        return raw_value != 0
+    if raw_value is None:
+        return False
+    normalized = raw_value.strip().lower()
+    if normalized in {"1", "true", "si", "sì", "s", "yes", "y", "ritirato"}:
+        return True
+    if normalized in {"", "0", "false", "no", "n", "da ritirare"}:
+        return False
+    raise ValueError(f"Valore booleano non valido: {raw_value!r}")
+
+
+class FarmaciRepository(Protocol):
+    """Contratto di persistenza tra core e storage per la tab Farmaci."""
+
+    def list_titolari(self) -> list[str]: ...
+    def list_tipologie(self) -> list[str]: ...
+    def list_farmaci(self) -> list[FarmacoDTO]: ...
+    def upsert_farmaco(self, farmaco: FarmacoDTO) -> FarmacoDTO: ...
+    def list_ricette(self, titolare: str | None = None) -> list[RicettaDTO]: ...
+    def create_ricetta(self, ricetta: RicettaDTO) -> RicettaDTO: ...
+    def set_ritirato(self, ricetta_id: int, ritirato: bool) -> bool: ...
+    def delete_ricetta(self, ricetta_id: int) -> bool: ...
+
+
+class FarmaciService:
+    """Logica applicativa pura per la gestione di farmaci e ricette."""
+
+    def __init__(self, repository: FarmaciRepository) -> None:
+        self._repo = repository
+
+    def list_titolari(self) -> list[str]:
+        return self._repo.list_titolari()
+
+    def list_tipologie(self) -> list[str]:
+        return self._repo.list_tipologie()
+
+    def list_farmaci(self) -> list[FarmacoDTO]:
+        return self._repo.list_farmaci()
+
+    def save_farmaco(self, nome: str, mg: str, tipologia: str, quantita: str) -> FarmacoDTO:
+        clean_nome = nome.strip()
+        if not clean_nome:
+            raise ValueError("Il nome del farmaco è obbligatorio.")
+        dto = FarmacoDTO(
+            nome=clean_nome,
+            mg=mg.strip(),
+            tipologia=tipologia.strip(),
+            quantita=quantita.strip(),
+        )
+        return self._repo.upsert_farmaco(dto)
+
+    def list_ricette(self, titolare: str | None = None) -> list[RicettaDTO]:
+        filtro = titolare.strip() if titolare and titolare.strip() else None
+        return self._repo.list_ricette(titolare=filtro)
+
+    def create_ricetta(self, ricetta: RicettaDTO) -> RicettaDTO:
+        if not ricetta.titolare.strip():
+            raise ValueError("Il titolare è obbligatorio.")
+        if not ricetta.farmaco.strip():
+            raise ValueError("Il nome del farmaco è obbligatorio.")
+        if ricetta.confezioni_prescritte < 0:
+            raise ValueError("Le confezioni prescritte non possono essere negative.")
+        return self._repo.create_ricetta(ricetta)
+
+    def mark_ritirato(self, ricetta_id: int, ritirato: bool = True) -> bool:
+        return self._repo.set_ritirato(ricetta_id, ritirato)
+
+    def delete_ricetta(self, ricetta_id: int) -> bool:
+        return self._repo.delete_ricetta(ricetta_id)

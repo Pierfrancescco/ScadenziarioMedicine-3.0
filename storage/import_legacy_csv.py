@@ -1,0 +1,219 @@
+"""Importer isolato e idempotente dei CSV legacy (elenco-farmaci.csv e scadenziario.csv)."""
+
+from __future__ import annotations
+
+import csv
+import shutil
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from core.services import parse_bool_flexible, parse_date_flexible
+from storage.database import db
+from storage.models import Farmaco, Ricetta, Tipologia, Titolare
+
+ELENCO_FARMACI_HEADER = ["nome", "mg", "tipologia", "quantita"]
+SCADENZIARIO_HEADER = [
+    "titolare",
+    "farmaco",
+    "mg",
+    "quantita",
+    "confezioni_prescritte",
+    "tipologia",
+    "ultima_ricetta",
+    "prossima_ricetta",
+    "ritirato",
+    "ricetta",
+]
+
+
+@dataclass
+class ImportStats:
+    """Statistiche di esecuzione di un import CSV."""
+
+    processed: int = 0
+    inserted: int = 0
+    skipped: int = 0
+    errors: list[str] = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.errors is None:
+            self.errors = []
+
+
+def detect_delimiter(sample_line: str) -> str:
+    """Rileva il separatore prevalente (';' o ',') su una riga CSV."""
+    return ";" if sample_line.count(";") > sample_line.count(",") else ","
+
+
+def _read_csv_lines(csv_path: Path) -> tuple[str, list[list[str]]]:
+    raw_text = csv_path.read_text(encoding="utf-8-sig", errors="replace")
+    lines = [ln for ln in raw_text.splitlines() if ln.strip()]
+    if not lines:
+        return ",", []
+    delim = detect_delimiter(lines[0])
+    rows = list(csv.reader(lines, delimiter=delim))
+    return delim, rows
+
+
+def ensure_scadenziario_header(csv_path: Path, backup_dir: Path | None = None) -> bool:
+    """Aggiunge l'intestazione a scadenziario.csv se mancante, creando prima un backup.
+
+    Ritorna True se l'intestazione è stata aggiunta, False se era già presente o file vuoto.
+    """
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    raw_bytes = csv_path.read_bytes()
+    has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
+    text = raw_bytes.decode("utf-8-sig", errors="replace")
+    lines = text.splitlines()
+    non_empty = [ln for ln in lines if ln.strip()]
+    if not non_empty:
+        return False
+
+    delim = detect_delimiter(non_empty[0])
+    first_cells = [c.strip().lower() for c in next(csv.reader([non_empty[0]], delimiter=delim))]
+    if first_cells[:2] == ["titolare", "farmaco"]:
+        return False
+
+    if backup_dir is not None:
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        shutil.copy2(csv_path, backup_dir / f"{csv_path.stem}_{stamp}.csv.bak")
+    else:
+        shutil.copy2(csv_path, csv_path.with_suffix(".csv.bak"))
+
+    header_line = delim.join(SCADENZIARIO_HEADER)
+    newline = "\r\n" if "\r\n" in text else "\n"
+    updated_text = header_line + newline + text.lstrip("\r\n")
+    if not updated_text.endswith(newline):
+        updated_text += newline
+
+    encoding = "utf-8-sig" if has_bom else "utf-8"
+    csv_path.write_text(updated_text, encoding=encoding)
+    return True
+
+
+def _normalize_header(row: list[str]) -> list[str]:
+    return [cell.strip().lower() for cell in row]
+
+
+def import_elenco_farmaci(csv_path: Path) -> ImportStats:
+    """Importa elenco-farmaci.csv (nome,mg,tipologia,quantita) in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:1] == ["nome"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 4 - len(row))
+            nome, mg, tipologia_nome, quantita = padded[:4]
+            if not nome:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: nome farmaco mancante")
+                continue
+
+            tipologia_obj = None
+            if tipologia_nome:
+                tipologia_obj, _ = Tipologia.get_or_create(nome=tipologia_nome)
+
+            _, created = Farmaco.get_or_create(
+                nome=nome,
+                mg=mg,
+                tipologia=tipologia_obj,
+                quantita=quantita,
+            )
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def _parse_int(raw_value: str, default: int = 1) -> int:
+    text = raw_value.strip()
+    if not text:
+        return default
+    return int(text)
+
+
+def import_scadenziario(csv_path: Path) -> ImportStats:
+    """Importa scadenziario.csv (con o senza header) nella tabella ricette in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:2] == ["titolare", "farmaco"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 10 - len(row))
+            (
+                titolare_nome,
+                farmaco_nome,
+                mg,
+                quantita,
+                conf_raw,
+                tipologia_nome,
+                ultima_raw,
+                prossima_raw,
+                ritirato_raw,
+                ricetta_pdf,
+            ) = padded[:10]
+
+            if not titolare_nome or not farmaco_nome:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: titolare o farmaco mancante")
+                continue
+
+            try:
+                confezioni = _parse_int(conf_raw, default=1)
+                ultima_dt = parse_date_flexible(ultima_raw)
+                prossima_dt = parse_date_flexible(prossima_raw)
+                ritirato = parse_bool_flexible(ritirato_raw)
+            except ValueError as exc:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: {exc}")
+                continue
+
+            titolare_obj, _ = Titolare.get_or_create(nome=titolare_nome)
+            tipologia_obj = None
+            if tipologia_nome:
+                tipologia_obj, _ = Tipologia.get_or_create(nome=tipologia_nome)
+
+            farmaco_obj, _ = Farmaco.get_or_create(
+                nome=farmaco_nome,
+                mg=mg,
+                tipologia=tipologia_obj,
+                quantita=quantita,
+            )
+
+            _, created = Ricetta.get_or_create(
+                titolare=titolare_obj,
+                farmaco=farmaco_obj,
+                confezioni_prescritte=confezioni,
+                ultima_ricetta=ultima_dt,
+                prossima_ricetta=prossima_dt,
+                ritirato=ritirato,
+                ricetta=ricetta_pdf,
+            )
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats

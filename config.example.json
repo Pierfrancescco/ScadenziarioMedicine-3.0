@@ -1,0 +1,6 @@
+{
+  "db_path": "Sqlite/scadenziario.db",
+  "csv_dir": "csv",
+  "pdf_dir": "pdf",
+  "backup_dir": "backups"
+}

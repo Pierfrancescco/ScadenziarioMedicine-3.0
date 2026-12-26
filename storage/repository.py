@@ -1,0 +1,117 @@
+"""Repository Peewee che implementa il contratto core.services.FarmaciRepository."""
+
+from __future__ import annotations
+
+from peewee import JOIN
+
+from core.models import FarmacoDTO, RicettaDTO
+from storage.database import db
+from storage.models import Farmaco, Ricetta, Tipologia, Titolare
+
+
+def _get_or_create_tipologia(nome: str) -> Tipologia | None:
+    clean = nome.strip()
+    if not clean:
+        return None
+    tipologia, _ = Tipologia.get_or_create(nome=clean)
+    return tipologia
+
+
+def _get_or_create_titolare(nome: str) -> Titolare:
+    titolare, _ = Titolare.get_or_create(nome=nome.strip())
+    return titolare
+
+
+def _farmaco_to_dto(row: Farmaco) -> FarmacoDTO:
+    return FarmacoDTO(
+        id=row.id,
+        nome=row.nome,
+        mg=row.mg,
+        tipologia=row.tipologia.nome if row.tipologia else "",
+        quantita=row.quantita,
+    )
+
+
+def _ricetta_to_dto(row: Ricetta) -> RicettaDTO:
+    return RicettaDTO(
+        id=row.id,
+        titolare=row.titolare.nome,
+        farmaco=row.farmaco.nome,
+        mg=row.farmaco.mg,
+        quantita=row.farmaco.quantita,
+        confezioni_prescritte=row.confezioni_prescritte,
+        tipologia=row.farmaco.tipologia.nome if row.farmaco.tipologia else "",
+        ultima_ricetta=row.ultima_ricetta,
+        prossima_ricetta=row.prossima_ricetta,
+        ritirato=bool(row.ritirato),
+        ricetta=row.ricetta,
+    )
+
+
+class PeeweeFarmaciRepository:
+    """Implementazione SQLite/Peewee delle operazioni sui farmaci e sulle ricette."""
+
+    def list_titolari(self) -> list[str]:
+        return [t.nome for t in Titolare.select().order_by(Titolare.nome)]
+
+    def list_tipologie(self) -> list[str]:
+        return [t.nome for t in Tipologia.select().order_by(Tipologia.nome)]
+
+    def list_farmaci(self) -> list[FarmacoDTO]:
+        query = Farmaco.select(Farmaco, Tipologia).join(Tipologia, join_type=JOIN.LEFT_OUTER).order_by(Farmaco.nome)
+        return [_farmaco_to_dto(row) for row in query]
+
+    def upsert_farmaco(self, farmaco: FarmacoDTO) -> FarmacoDTO:
+        with db.atomic():
+            tipologia_obj = _get_or_create_tipologia(farmaco.tipologia)
+            obj, _ = Farmaco.get_or_create(
+                nome=farmaco.nome.strip(),
+                mg=farmaco.mg.strip(),
+                tipologia=tipologia_obj,
+                quantita=farmaco.quantita.strip(),
+            )
+            return _farmaco_to_dto(obj)
+
+    def list_ricette(self, titolare: str | None = None) -> list[RicettaDTO]:
+        query = (
+            Ricetta.select(Ricetta, Titolare, Farmaco, Tipologia)
+            .join(Titolare)
+            .switch(Ricetta)
+            .join(Farmaco)
+            .join(Tipologia, join_type=JOIN.LEFT_OUTER)
+        )
+        if titolare:
+            query = query.where(Titolare.nome == titolare.strip())
+        query = query.order_by(Ricetta.prossima_ricetta.asc(), Titolare.nome.asc())
+        return [_ricetta_to_dto(row) for row in query]
+
+    def create_ricetta(self, ricetta: RicettaDTO) -> RicettaDTO:
+        with db.atomic():
+            titolare_obj = _get_or_create_titolare(ricetta.titolare)
+            tipologia_obj = _get_or_create_tipologia(ricetta.tipologia)
+            farmaco_obj, _ = Farmaco.get_or_create(
+                nome=ricetta.farmaco.strip(),
+                mg=ricetta.mg.strip(),
+                tipologia=tipologia_obj,
+                quantita=ricetta.quantita.strip(),
+            )
+            row = Ricetta.create(
+                titolare=titolare_obj,
+                farmaco=farmaco_obj,
+                confezioni_prescritte=ricetta.confezioni_prescritte,
+                ultima_ricetta=ricetta.ultima_ricetta,
+                prossima_ricetta=ricetta.prossima_ricetta,
+                ritirato=ricetta.ritirato,
+                ricetta=ricetta.ricetta.strip(),
+            )
+            return _ricetta_to_dto(row)
+
+    def set_ritirato(self, ricetta_id: int, ritirato: bool) -> bool:
+        with db.atomic():
+            updated = Ricetta.update(ritirato=ritirato).where(Ricetta.id == ricetta_id).execute()
+            return updated > 0
+
+    def delete_ricetta(self, ricetta_id: int) -> bool:
+        with db.atomic():
+            deleted = Ricetta.delete().where(Ricetta.id == ricetta_id).execute()
+            return deleted > 0
