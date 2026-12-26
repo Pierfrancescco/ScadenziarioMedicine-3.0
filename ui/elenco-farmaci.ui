@@ -6,121 +6,225 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>659</width>
-    <height>300</height>
+    <width>760</width>
+    <height>440</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>Elenco farmaci</string>
   </property>
-  <widget class="QTableWidget" name="tableWidgetElencoFarmaci">
-   <property name="geometry">
-    <rect>
-     <x>5</x>
-     <y>11</y>
-     <width>641</width>
-     <height>241</height>
-    </rect>
+  <property name="styleSheet">
+   <string notr="true">QDialog#dialogElencoFarmaci {
+    background-color: #ffffff;
+    font: 10pt "Segoe UI";
+}
+
+QLabel#labelIntestazione {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+QLabel#labelSuggerimento {
+    color: #475569;
+    font-size: 12px;
+}
+
+QTableWidget {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    gridline-color: #e2e8f0;
+    font-size: 13px;
+}
+
+QHeaderView::section {
+    background-color: #f1f5f9;
+    color: #1e293b;
+    font-weight: 600;
+    padding: 6px;
+    border: none;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+QPushButton {
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #f1f6fb);
+    color: #1e293b;
+    border: 1px solid #c9d8e8;
+    border-radius: 8px;
+    padding: 7px 14px;
+    min-height: 28px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QPushButton:hover {
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #eef5fc, stop:1 #d6e7f8);
+    border: 1px solid #2563eb;
+    color: #1d4ed8;
+}
+
+QPushButton:pressed {
+    background-color: #c7ddf6;
+    border: 1px solid #1d4ed8;
+    color: #1e3a8a;
+}
+
+QPushButton#buttonModifica {
+    background-color: #2563eb;
+    border: 1px solid #1d4ed8;
+    color: #ffffff;
+}
+
+QPushButton#buttonModifica:hover {
+    background-color: #1d4ed8;
+    color: #ffffff;
+}
+
+QPushButton#buttonElimina:hover {
+    background-color: #fef2f2;
+    border: 1px solid #dc2626;
+    color: #b91c1c;
+}</string>
+  </property>
+  <layout class="QVBoxLayout" name="mainLayout">
+   <property name="spacing">
+    <number>12</number>
    </property>
-   <property name="toolTip">
-    <string>Sostituisci i valori da cambiare e clicca su modifica</string>
+   <property name="leftMargin">
+    <number>20</number>
    </property>
-   <attribute name="horizontalHeaderMinimumSectionSize">
-    <number>31</number>
-   </attribute>
-   <attribute name="horizontalHeaderDefaultSectionSize">
-    <number>150</number>
-   </attribute>
-   <column>
-    <property name="text">
-     <string>Nome</string>
-    </property>
-    <property name="toolTip">
-     <string>Nome del farmaco</string>
-    </property>
-   </column>
-   <column>
-    <property name="text">
-     <string>mg/ml</string>
-    </property>
-    <property name="toolTip">
-     <string>Quantità principio attivo per dose</string>
-    </property>
-   </column>
-   <column>
-    <property name="text">
-     <string>Tipologia</string>
-    </property>
-    <property name="toolTip">
-     <string>Tipologia del farmaco(Pillole, gocce...)</string>
-    </property>
-   </column>
-   <column>
-    <property name="text">
-     <string>Quantità per confzione</string>
-    </property>
-    <property name="toolTip">
-     <string>Quantità per ogni confezione</string>
-    </property>
-   </column>
-  </widget>
-  <widget class="QPushButton" name="buttonModifica">
-   <property name="geometry">
-    <rect>
-     <x>290</x>
-     <y>260</y>
-     <width>75</width>
-     <height>24</height>
-    </rect>
+   <property name="topMargin">
+    <number>18</number>
    </property>
-   <property name="toolTip">
-    <string>Modifica il record selezionato</string>
+   <property name="rightMargin">
+    <number>20</number>
    </property>
-   <property name="accessibleName">
-    <string extracomment="Modifica il record"/>
+   <property name="bottomMargin">
+    <number>18</number>
    </property>
-   <property name="text">
-    <string>Modica</string>
-   </property>
-  </widget>
-  <widget class="QPushButton" name="buttonEsci">
-   <property name="geometry">
-    <rect>
-     <x>470</x>
-     <y>260</y>
-     <width>75</width>
-     <height>24</height>
-    </rect>
-   </property>
-   <property name="toolTip">
-    <string>Esce dal pop-up</string>
-   </property>
-   <property name="accessibleName">
-    <string extracomment="Esce dal pop up"/>
-   </property>
-   <property name="text">
-    <string>Esci</string>
-   </property>
-  </widget>
-  <widget class="QPushButton" name="buttonElimina">
-   <property name="geometry">
-    <rect>
-     <x>380</x>
-     <y>260</y>
-     <width>75</width>
-     <height>24</height>
-    </rect>
-   </property>
-   <property name="toolTip">
-    <string>Modifica il record selezionato</string>
-   </property>
-   <property name="accessibleName">
-    <string extracomment="Elimina il record selezionato"/>
-   </property>
-   <property name="text">
-    <string>Elimina</string>
-   </property>
-  </widget>
+   <item>
+    <widget class="QLabel" name="labelIntestazione">
+     <property name="text">
+      <string>Elenco farmaci</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="labelSuggerimento">
+     <property name="text">
+      <string>Modifica i valori direttamente nella tabella sulla riga interessata e poi clicca su Modifica.</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QTableWidget" name="tableWidgetElencoFarmaci">
+     <property name="toolTip">
+      <string>Sostituisci i valori da cambiare e clicca su Modifica</string>
+     </property>
+     <attribute name="horizontalHeaderMinimumSectionSize">
+      <number>40</number>
+     </attribute>
+     <attribute name="horizontalHeaderDefaultSectionSize">
+      <number>170</number>
+     </attribute>
+     <column>
+      <property name="text">
+       <string>Nome</string>
+      </property>
+      <property name="toolTip">
+       <string>Nome del farmaco</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>mg/ml</string>
+      </property>
+      <property name="toolTip">
+       <string>Quantità principio attivo per dose</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Tipologia</string>
+      </property>
+      <property name="toolTip">
+       <string>Tipologia del farmaco (Compresse, Capsule, Gocce...)</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Quantità per confezione</string>
+      </property>
+      <property name="toolTip">
+       <string>Quantità per ogni confezione</string>
+      </property>
+     </column>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="buttonsLayout">
+     <property name="spacing">
+      <number>10</number>
+     </property>
+     <item>
+      <spacer name="horizontalSpacerButtons">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="buttonElimina">
+       <property name="cursor">
+        <cursorShape>PointingHandCursor</cursorShape>
+       </property>
+       <property name="toolTip">
+        <string>Elimina il farmaco selezionato</string>
+       </property>
+       <property name="text">
+        <string>Elimina</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="buttonModifica">
+       <property name="cursor">
+        <cursorShape>PointingHandCursor</cursorShape>
+       </property>
+       <property name="toolTip">
+        <string>Salva le modifiche della riga selezionata</string>
+       </property>
+       <property name="text">
+        <string>Modifica</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="buttonEsci">
+       <property name="cursor">
+        <cursorShape>PointingHandCursor</cursorShape>
+       </property>
+       <property name="toolTip">
+        <string>Chiude la finestra</string>
+       </property>
+       <property name="text">
+        <string>Esci</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
  </widget>
  <resources/>
  <connections/>

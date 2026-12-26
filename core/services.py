@@ -50,12 +50,17 @@ class FarmaciRepository(Protocol):
     def list_tipologie(self) -> list[str]: ...
     def list_farmaci(self) -> list[FarmacoDTO]: ...
     def upsert_farmaco(self, farmaco: FarmacoDTO) -> FarmacoDTO: ...
+    def update_farmaco(self, farmaco: FarmacoDTO) -> FarmacoDTO: ...
+    def delete_farmaco(self, farmaco_id: int) -> bool: ...
     def list_ricette(self, titolare: str | None = None) -> list[RicettaDTO]: ...
     def create_ricetta(self, ricetta: RicettaDTO) -> RicettaDTO: ...
+    def update_ricetta(self, ricetta: RicettaDTO) -> RicettaDTO: ...
     def set_ritirato(self, ricetta_id: int, ritirato: bool) -> bool: ...
     def delete_ricetta(self, ricetta_id: int) -> bool: ...
     def get_notification_days(self, default: int = 7) -> int: ...
     def set_notification_days(self, days: int) -> None: ...
+    def get_notification_recipient(self, default: str = "") -> str: ...
+    def set_notification_recipient(self, recipient: str) -> None: ...
 
 
 class FarmaciService:
@@ -85,6 +90,24 @@ class FarmaciService:
         )
         return self._repo.upsert_farmaco(dto)
 
+    def update_farmaco(self, farmaco: FarmacoDTO) -> FarmacoDTO:
+        if farmaco.id is None:
+            raise ValueError("ID farmaco mancante per la modifica.")
+        clean_nome = farmaco.nome.strip()
+        if not clean_nome:
+            raise ValueError("Il nome del farmaco è obbligatorio.")
+        dto = FarmacoDTO(
+            id=farmaco.id,
+            nome=clean_nome,
+            mg=farmaco.mg.strip(),
+            tipologia=farmaco.tipologia.strip(),
+            quantita=farmaco.quantita.strip(),
+        )
+        return self._repo.update_farmaco(dto)
+
+    def delete_farmaco(self, farmaco_id: int) -> bool:
+        return self._repo.delete_farmaco(farmaco_id)
+
     def list_ricette(self, titolare: str | None = None) -> list[RicettaDTO]:
         filtro = titolare.strip() if titolare and titolare.strip() else None
         return self._repo.list_ricette(titolare=filtro)
@@ -97,6 +120,17 @@ class FarmaciService:
         if ricetta.confezioni_prescritte < 0:
             raise ValueError("Le confezioni prescritte non possono essere negative.")
         return self._repo.create_ricetta(ricetta)
+
+    def update_ricetta(self, ricetta: RicettaDTO) -> RicettaDTO:
+        if ricetta.id is None:
+            raise ValueError("ID ricetta mancante per la modifica.")
+        if not ricetta.titolare.strip():
+            raise ValueError("Il titolare è obbligatorio.")
+        if not ricetta.farmaco.strip():
+            raise ValueError("Il nome del farmaco è obbligatorio.")
+        if ricetta.confezioni_prescritte < 0:
+            raise ValueError("Le confezioni prescritte non possono essere negative.")
+        return self._repo.update_ricetta(ricetta)
 
     def mark_ritirato(self, ricetta_id: int, ritirato: bool = True) -> bool:
         return self._repo.set_ritirato(ricetta_id, ritirato)
@@ -111,3 +145,12 @@ class FarmaciService:
         if days < 0:
             raise ValueError("I giorni di preavviso non possono essere negativi.")
         self._repo.set_notification_days(days)
+
+    def get_notification_recipient(self, default: str = "") -> str:
+        return self._repo.get_notification_recipient(default=default)
+
+    def set_notification_recipient(self, recipient: str) -> None:
+        clean = recipient.strip()
+        if clean and "@" not in clean:
+            raise ValueError("Inserisci un indirizzo email valido.")
+        self._repo.set_notification_recipient(clean)

@@ -12,6 +12,9 @@ from core.models import RicettaDTO
 from core.services import FarmaciRepository
 
 
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
 @dataclass(frozen=True)
 class SmtpSettings:
     """Parametri SMTP caricati da variabili d'ambiente o file .env."""
@@ -39,7 +42,7 @@ def _parse_dotenv(env_path: Path) -> dict[str, str]:
 
 def load_smtp_settings(env_path: Path | None = None) -> SmtpSettings:
     """Carica le impostazioni SMTP da .env (se presente) con precedenza alle env var."""
-    file_vars = _parse_dotenv(env_path or (Path.cwd() / ".env"))
+    file_vars = _parse_dotenv(env_path or (_PROJECT_ROOT / ".env"))
 
     def _get(key: str, default: str = "") -> str:
         return os.getenv(key) or file_vars.get(key) or default
@@ -47,11 +50,38 @@ def load_smtp_settings(env_path: Path | None = None) -> SmtpSettings:
     return SmtpSettings(
         host=_get("SMTP_HOST", "smtp.gmail.com"),
         port=int(_get("SMTP_PORT", "465")),
-        user=_get("SMTP_USER", "percepition@gmail.com"),
+        user=_get("SMTP_USER", ""),
         app_password=_get("SMTP_APP_PASSWORD", ""),
-        recipient=_get("NOTIFY_TO", "percepition@gmail.com"),
+        recipient=_get("NOTIFY_TO", ""),
         days_before=int(_get("NOTIFY_DAYS_BEFORE", "7")),
     )
+
+
+def save_smtp_credentials(
+    env_path: Path,
+    user: str,
+    app_password: str,
+    recipient: str | None = None,
+) -> None:
+    """Salva o aggiorna le credenziali SMTP nel file locale .env senza esporle nel DB."""
+    clean_user = user.strip()
+    clean_pwd = app_password.strip()
+    if not clean_user:
+        raise ValueError("L'indirizzo email mittente (SMTP_USER) è obbligatorio.")
+    if not clean_pwd:
+        raise ValueError("La password per le app è obbligatoria.")
+
+    existing = _parse_dotenv(env_path)
+    existing.setdefault("SMTP_HOST", "smtp.gmail.com")
+    existing.setdefault("SMTP_PORT", "465")
+    existing.setdefault("NOTIFY_DAYS_BEFORE", "7")
+    existing["SMTP_USER"] = clean_user
+    existing["SMTP_APP_PASSWORD"] = clean_pwd
+    if recipient is not None and recipient.strip():
+        existing["NOTIFY_TO"] = recipient.strip()
+
+    lines = [f"{k}={v}" for k, v in existing.items()]
+    env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def select_due_ricette(

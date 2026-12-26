@@ -17,9 +17,9 @@ SCADENZIARIO_HEADER = [
     "titolare",
     "farmaco",
     "mg",
+    "tipologia",
     "quantita",
     "confezioni_prescritte",
-    "tipologia",
     "ultima_ricetta",
     "prossima_ricetta",
     "ritirato",
@@ -99,6 +99,34 @@ def _normalize_header(row: list[str]) -> list[str]:
     return [cell.strip().lower() for cell in row]
 
 
+def import_tipologie(csv_path: Path) -> ImportStats:
+    """Importa Tipologie.csv (colonna tipologia) in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:1] == ["tipologia"] else 0
+
+    with db.atomic():
+        for row in rows[start_idx:]:
+            stats.processed += 1
+            nome = row[0].strip() if row else ""
+            if not nome:
+                stats.skipped += 1
+                continue
+            _, created = Tipologia.get_or_create(nome=nome)
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
 def import_elenco_farmaci(csv_path: Path) -> ImportStats:
     """Importa elenco-farmaci.csv (nome,mg,tipologia,quantita) in modo idempotente."""
     stats = ImportStats()
@@ -167,9 +195,9 @@ def import_scadenziario(csv_path: Path) -> ImportStats:
                 titolare_nome,
                 farmaco_nome,
                 mg,
+                tipologia_nome,
                 quantita,
                 conf_raw,
-                tipologia_nome,
                 ultima_raw,
                 prossima_raw,
                 ritirato_raw,

@@ -7,6 +7,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
 
 @dataclass(frozen=True)
 class AppConfig:
@@ -17,12 +19,14 @@ class AppConfig:
     csv_dir: Path
     pdf_dir: Path
     backup_dir: Path
+    log_dir: Path
 
     def ensure_directories(self) -> None:
         """Crea le cartelle operative mancanti in modo sicuro."""
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.pdf_dir.mkdir(parents=True, exist_ok=True)
         self.backup_dir.mkdir(parents=True, exist_ok=True)
+        self.log_dir.mkdir(parents=True, exist_ok=True)
 
 
 def _resolve_path(base_dir: Path, raw_value: str) -> Path:
@@ -32,12 +36,13 @@ def _resolve_path(base_dir: Path, raw_value: str) -> Path:
 
 def load_config(config_path: Path | None = None, base_dir: Path | None = None) -> AppConfig:
     """Carica la configurazione da JSON (config.json o config.example.json) e override env."""
-    root = (base_dir or Path.cwd()).resolve()
+    root = (base_dir or _PROJECT_ROOT).resolve()
     defaults = {
         "db_path": "Sqlite/scadenziario.db",
         "csv_dir": "csv",
         "pdf_dir": "pdf",
         "backup_dir": "backups",
+        "log_dir": "logs",
     }
 
     chosen_file: Path | None = config_path
@@ -50,7 +55,12 @@ def load_config(config_path: Path | None = None, base_dir: Path | None = None) -
             chosen_file = example_cfg
 
     if chosen_file is not None and chosen_file.is_file():
-        data = json.loads(chosen_file.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(chosen_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError(f"File di configurazione non valido ({chosen_file.name}): {exc}") from exc
+        if not isinstance(data, dict):
+            raise ValueError(f"File di configurazione non valido ({chosen_file.name}): atteso oggetto JSON.")
         for key in defaults:
             if key in data and str(data[key]).strip():
                 defaults[key] = str(data[key]).strip()
@@ -60,6 +70,7 @@ def load_config(config_path: Path | None = None, base_dir: Path | None = None) -
         "csv_dir": "SCADENZIARIO_CSV_DIR",
         "pdf_dir": "SCADENZIARIO_PDF_DIR",
         "backup_dir": "SCADENZIARIO_BACKUP_DIR",
+        "log_dir": "SCADENZIARIO_LOG_DIR",
     }
     for key, env_var in env_map.items():
         val = os.getenv(env_var)
@@ -72,4 +83,5 @@ def load_config(config_path: Path | None = None, base_dir: Path | None = None) -
         csv_dir=_resolve_path(root, defaults["csv_dir"]),
         pdf_dir=_resolve_path(root, defaults["pdf_dir"]),
         backup_dir=_resolve_path(root, defaults["backup_dir"]),
+        log_dir=_resolve_path(root, defaults["log_dir"]),
     )

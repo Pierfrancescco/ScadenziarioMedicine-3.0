@@ -16,6 +16,7 @@ from storage.import_legacy_csv import (
     ensure_scadenziario_header,
     import_elenco_farmaci,
     import_scadenziario,
+    import_tipologie,
 )
 from storage.repository import PeeweeFarmaciRepository
 
@@ -79,11 +80,61 @@ class FarmaciStorageTests(unittest.TestCase):
         self.assertTrue(self.service.mark_ritirato(mario_rows[0].id, True))  # type: ignore[arg-type]
         self.assertTrue(self.service.list_ricette(titolare="Mario Rossi")[0].ritirato)
 
+    def test_update_and_delete_farmaco(self) -> None:
+        created = self.service.save_farmaco("Brufen", "400", "Compresse", "30")
+        updated = self.service.update_farmaco(
+            type(created)(id=created.id, nome="Brufen", mg="600", tipologia="Bustine", quantita="20")
+        )
+        self.assertEqual((updated.mg, updated.tipologia, updated.quantita), ("600", "Bustine", "20"))
+        self.assertTrue(self.service.delete_farmaco(created.id))  # type: ignore[arg-type]
+
+        # Farmaco collegato a una ricetta -> errore esplicito
+        self.service.create_ricetta(
+            RicettaDTO("Mario", "Cardioaspirin", "100", "30", 1, "Compresse", None, None, False)
+        )
+        linked = next(f for f in self.service.list_farmaci() if f.nome == "Cardioaspirin")
+        with self.assertRaises(ValueError):
+            self.service.delete_farmaco(linked.id)  # type: ignore[arg-type]
+
+    def test_update_ricetta(self) -> None:
+        created = self.service.create_ricetta(
+            RicettaDTO(
+                titolare="Mario Rossi",
+                farmaco="Tachipirina",
+                mg="1000",
+                quantita="16",
+                confezioni_prescritte=1,
+                tipologia="Compresse",
+                ultima_ricetta=date(2026, 12, 1),
+                prossima_ricetta=date(2026, 12, 31),
+                ritirato=False,
+                ricetta="r1.pdf",
+            )
+        )
+        updated = self.service.update_ricetta(
+            RicettaDTO(
+                id=created.id,
+                titolare="Mario Rossi",
+                farmaco="Tachipirina",
+                mg="1000",
+                quantita="16",
+                confezioni_prescritte=3,
+                tipologia="Compresse",
+                ultima_ricetta=date(2026, 12, 5),
+                prossima_ricetta=date(2027, 1, 15),
+                ritirato=True,
+                ricetta="r2.pdf",
+            )
+        )
+        self.assertEqual(updated.confezioni_prescritte, 3)
+        self.assertTrue(updated.ritirato)
+        self.assertEqual(updated.ricetta, "r2.pdf")
+
     def test_ensure_scadenziario_header_idempotent_and_backup(self) -> None:
         csv_file = self.tmp_dir / "scadenziario.csv"
         backup_dir = self.tmp_dir / "backups"
         csv_file.write_text(
-            "Mario Rossi;Tachipirina;1000;16;2;Compresse;01/12/2026;31/12/2026;No;r1.pdf\r\n",
+            "Mario Rossi;Tachipirina;1000;Compresse;16;2;01/12/2026;31/12/2026;No;r1.pdf\r\n",
             encoding="utf-8",
         )
 
@@ -113,8 +164,8 @@ class FarmaciStorageTests(unittest.TestCase):
         scad = self.tmp_dir / "scadenziario.csv"
         scad.write_text(
             ",".join(SCADENZIARIO_HEADER) + "\n"
-            "Mario Rossi,Tachipirina,1000,16,2,Compresse,01/12/2026,31/12/2026,si,r1.pdf\n"
-            "Anna Bianchi,Aspirina,100,30,1,Compresse,data-errata,31/12/2026,no,\n",
+            "Mario Rossi,Tachipirina,1000,Compresse,16,2,01/12/2026,31/12/2026,si,r1.pdf\n"
+            "Anna Bianchi,Aspirina,100,Compresse,30,1,data-errata,31/12/2026,no,\n",
             encoding="utf-8",
         )
         r1 = import_scadenziario(scad)
@@ -122,6 +173,14 @@ class FarmaciStorageTests(unittest.TestCase):
         self.assertEqual(len(r1.errors), 1)
         r2 = import_scadenziario(scad)
         self.assertEqual(r2.inserted, 0)
+
+    def test_import_tipologie_idempotent(self) -> None:
+        tip_csv = self.tmp_dir / "Tipologie.csv"
+        tip_csv.write_text("tipologia\nCompresse\nGocce\nFiale\n", encoding="utf-8")
+        s1 = import_tipologie(tip_csv)
+        self.assertEqual((s1.processed, s1.inserted, s1.skipped), (3, 3, 0))
+        s2 = import_tipologie(tip_csv)
+        self.assertEqual((s2.processed, s2.inserted, s2.skipped), (3, 0, 3))
 
     def test_parsers_and_db_backup(self) -> None:
         self.assertEqual(parse_date_flexible("26/12/2026"), date(2026, 12, 26))

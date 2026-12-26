@@ -8,6 +8,7 @@ from storage.import_legacy_csv import (
     ensure_scadenziario_header,
     import_elenco_farmaci,
     import_scadenziario,
+    import_tipologie,
 )
 from storage.models import Farmaco, Ricetta, Tipologia, Titolare
 from storage.repository import PeeweeFarmaciRepository
@@ -26,5 +27,6 @@ __all__ = [
     "ensure_scadenziario_header",
     "import_elenco_farmaci",
     "import_scadenziario",
+    "import_tipologie",
     "init_database",
 ]

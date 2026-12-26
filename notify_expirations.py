@@ -3,14 +3,32 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import smtplib
 import ssl
+import sys
 from email.message import EmailMessage
+from pathlib import Path
 
 from core.config import load_config
 from core.notifications import NotificationService, SmtpSettings, load_smtp_settings
 from storage.database import db, init_database
 from storage.repository import PeeweeFarmaciRepository
+
+logger = logging.getLogger(__name__)
+
+
+def _setup_logging(log_dir: Path) -> None:
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_file = log_dir / "notifications.log"
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        handlers=[
+            logging.FileHandler(log_file, encoding="utf-8"),
+            logging.StreamHandler(sys.stdout),
+        ],
+    )
 
 
 class GmailSmtpSender:
@@ -24,10 +42,12 @@ class GmailSmtpSender:
             raise RuntimeError(
                 "Credenziali SMTP mancanti: configura SMTP_USER e SMTP_APP_PASSWORD nel file .env."
             )
+        if not recipient.strip():
+            raise ValueError("Nessun indirizzo email destinatario configurato.")
         msg = EmailMessage()
         msg["Subject"] = subject
         msg["From"] = self._settings.user
-        msg["To"] = recipient
+        msg["To"] = recipient.strip()
         msg.set_content(body)
 
         context = ssl.create_default_context()
@@ -39,18 +59,25 @@ class GmailSmtpSender:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Notifica scadenze ricette via email.")
     parser.add_argument("--dry-run", action="store_true", help="Mostra il riepilogo senza inviare email.")
-    parser.add_argument("--days", type=int, default=None, help="Giorni di anticipo (default da .env o 7).")
-    parser.add_argument("--to", type=str, default=None, help="Destinatario email (override .env).")
+    parser.add_argument("--days", type=int, default=None, help="Giorni di anticipo (default da DB/.env o 7).")
+    parser.add_argument("--to", type=str, default=None, help="Destinatario email (override DB/.env).")
     args = parser.parse_args()
 
-    cfg = load_config()
-    smtp_cfg = load_smtp_settings(cfg.base_dir / ".env")
-    recipient = args.to or smtp_cfg.recipient
+    try:
+        cfg = load_config()
+        cfg.ensure_directories()
+        _setup_logging(cfg.log_dir)
+        smtp_cfg = load_smtp_settings(cfg.base_dir / ".env")
+        init_database(cfg.db_path)
+    except Exception as exc:
+        print(f"Errore di inizializzazione: {exc}", file=sys.stderr)
+        return 1
 
-    init_database(cfg.db_path)
     try:
         repo = PeeweeFarmaciRepository()
         days_before = args.days if args.days is not None else repo.get_notification_days(default=smtp_cfg.days_before)
+        recipient = args.to or repo.get_notification_recipient(default=smtp_cfg.recipient)
+
         service = NotificationService(
             repository=repo,
             sender=GmailSmtpSender(smtp_cfg),
@@ -61,16 +88,18 @@ def main() -> int:
             dry_run=args.dry_run,
         )
         if not due:
-            print("Nessuna ricetta in scadenza da notificare.")
+            logger.info("Nessuna ricetta in scadenza da notificare (preavviso=%d giorni).", days_before)
             return 0
 
         if args.dry_run:
-            print(f"[DRY-RUN] Destinatario: {recipient}")
-            print(f"[DRY-RUN] Oggetto: {subject}")
+            logger.info("[DRY-RUN] Destinatario: %s | Oggetto: %s", recipient or "<non impostato>", subject)
             print(body)
         else:
-            print(f"Email inviata a {recipient} per {len(due)} ricette.")
+            logger.info("Email inviata a %s per %d ricette.", recipient, len(due))
         return 0
+    except (smtplib.SMTPException, OSError, RuntimeError, ValueError) as exc:
+        logger.exception("Errore durante l'invio delle notifiche: %s", exc)
+        return 1
     finally:
         if not db.is_closed():
             db.close()

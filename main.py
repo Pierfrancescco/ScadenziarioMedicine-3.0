@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 import sys
+from pathlib import Path
+from types import TracebackType
 
 from PyQt6 import QtWidgets
 
@@ -13,14 +16,59 @@ from storage.repository import PeeweeFarmaciRepository
 from ui.main_window import MainWindow
 
 
-def main() -> int:
-    cfg = load_config()
-    cfg.ensure_directories()
-    init_database(cfg.db_path)
+def _setup_logging(log_dir: Path) -> None:
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_file = log_dir / "app.log"
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        handlers=[
+            logging.FileHandler(log_file, encoding="utf-8"),
+            logging.StreamHandler(sys.stderr),
+        ],
+    )
 
-    service = FarmaciService(PeeweeFarmaciRepository())
+
+def _install_exception_hook() -> None:
+    def _handle_exception(
+        exc_type: type[BaseException],
+        exc_value: BaseException,
+        exc_tb: TracebackType | None,
+    ) -> None:
+        if issubclass(exc_type, KeyboardInterrupt):
+            sys.__excepthook__(exc_type, exc_value, exc_tb)
+            return
+        logging.critical("Errore imprevisto non gestito", exc_info=(exc_type, exc_value, exc_tb))
+        if QtWidgets.QApplication.instance() is not None:
+            QtWidgets.QMessageBox.critical(
+                None,
+                "Errore imprevisto",
+                f"Si è verificato un errore inatteso:\n{exc_value}\n\nControlla il file logs/app.log per i dettagli.",
+            )
+
+    sys.excepthook = _handle_exception
+
+
+def main() -> int:
     app = QtWidgets.QApplication(sys.argv)
-    window = MainWindow(service=service, config=cfg)
+    _install_exception_hook()
+
+    try:
+        cfg = load_config()
+        cfg.ensure_directories()
+        _setup_logging(cfg.log_dir)
+        init_database(cfg.db_path)
+        service = FarmaciService(PeeweeFarmaciRepository())
+        window = MainWindow(service=service, config=cfg)
+    except Exception as exc:
+        logging.exception("Errore fatale durante l'avvio")
+        QtWidgets.QMessageBox.critical(
+            None,
+            "Errore di avvio",
+            f"Impossibile avviare Scadenziario Salute:\n{exc}",
+        )
+        return 1
+
     window.show()
     try:
         return app.exec()

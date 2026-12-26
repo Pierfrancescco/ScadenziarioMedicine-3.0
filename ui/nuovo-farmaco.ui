@@ -6,177 +6,189 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>643</width>
-    <height>291</height>
+    <width>580</width>
+    <height>300</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>Inserisci Nuovo Farmaco</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">font: 12pt &quot;Segoe UI&quot;;
-</string>
+   <string notr="true">QDialog#InserisciNuovoFarmacoClass {
+    background-color: #ffffff;
+    font: 10pt "Segoe UI";
+}
+
+QLabel {
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QLabel#labelIntestazione {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    padding-bottom: 4px;
+}
+
+QLineEdit, QComboBox {
+    background-color: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 8px;
+    min-height: 24px;
+    font-size: 13px;
+}
+
+QLineEdit:focus, QComboBox:focus {
+    border: 1px solid #2563eb;
+}
+
+QPushButton {
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #f1f6fb);
+    color: #1e293b;
+    border: 1px solid #c9d8e8;
+    border-radius: 8px;
+    padding: 7px 14px;
+    min-height: 28px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QPushButton:hover {
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #eef5fc, stop:1 #d6e7f8);
+    border: 1px solid #2563eb;
+    color: #1d4ed8;
+}
+
+QPushButton:pressed {
+    background-color: #c7ddf6;
+    border: 1px solid #1d4ed8;
+    color: #1e3a8a;
+}
+
+QPushButton#buttonAggiungi {
+    background-color: #2563eb;
+    border: 1px solid #1d4ed8;
+    color: #ffffff;
+}
+
+QPushButton#buttonAggiungi:hover {
+    background-color: #1d4ed8;
+    color: #ffffff;
+}
+
+QPushButton#buttonAggiungi:pressed {
+    background-color: #1e40af;
+    color: #ffffff;
+}</string>
   </property>
-  <widget class="QFrame" name="frame">
-   <property name="geometry">
-    <rect>
-     <x>19</x>
-     <y>19</y>
-     <width>491</width>
-     <height>171</height>
-    </rect>
+  <layout class="QVBoxLayout" name="mainLayout">
+   <property name="spacing">
+    <number>14</number>
    </property>
-   <property name="frameShape">
-    <enum>QFrame::Shape::StyledPanel</enum>
+   <property name="leftMargin">
+    <number>20</number>
    </property>
-   <property name="frameShadow">
-    <enum>QFrame::Shadow::Raised</enum>
+   <property name="topMargin">
+    <number>18</number>
    </property>
-   <widget class="QFrame" name="frame_4">
-    <property name="geometry">
-     <rect>
-      <x>20</x>
-      <y>10</y>
-      <width>120</width>
-      <height>151</height>
-     </rect>
-    </property>
-    <property name="frameShape">
-     <enum>QFrame::Shape::StyledPanel</enum>
-    </property>
-    <property name="frameShadow">
-     <enum>QFrame::Shadow::Raised</enum>
-    </property>
-    <widget class="QWidget" name="verticalLayoutWidget">
-     <property name="geometry">
-      <rect>
-       <x>10</x>
-       <y>0</y>
-       <width>101</width>
-       <height>141</height>
-      </rect>
+   <property name="rightMargin">
+    <number>20</number>
+   </property>
+   <property name="bottomMargin">
+    <number>18</number>
+   </property>
+   <item>
+    <widget class="QLabel" name="labelIntestazione">
+     <property name="text">
+      <string>Inserisci un nuovo farmaco</string>
      </property>
-     <layout class="QVBoxLayout" name="verticalLayout">
-      <item>
-       <widget class="QLabel" name="labelNome">
-        <property name="text">
-         <string>Nome</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QLabel" name="labelMg">
-        <property name="text">
-         <string>mg/ml</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QLabel" name="labelTipologia">
-        <property name="text">
-         <string>Tipologia</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QLabel" name="labelQuantita">
-        <property name="text">
-         <string>Quantità</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
     </widget>
-   </widget>
-   <widget class="QFrame" name="frame_5">
-    <property name="geometry">
-     <rect>
-      <x>149</x>
-      <y>9</y>
-      <width>331</width>
-      <height>151</height>
-     </rect>
-    </property>
-    <property name="frameShape">
-     <enum>QFrame::Shape::StyledPanel</enum>
-    </property>
-    <property name="frameShadow">
-     <enum>QFrame::Shadow::Raised</enum>
-    </property>
-    <widget class="QWidget" name="verticalLayoutWidget_2">
-     <property name="geometry">
-      <rect>
-       <x>9</x>
-       <y>-1</y>
-       <width>311</width>
-       <height>161</height>
-      </rect>
+   </item>
+   <item>
+    <layout class="QFormLayout" name="formLayout">
+     <property name="labelAlignment">
+      <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
      </property>
-     <layout class="QVBoxLayout" name="verticalLayout_2">
-      <property name="spacing">
-       <number>0</number>
-      </property>
-      <item>
-       <widget class="QLineEdit" name="lineEditNome">
-        <property name="toolTip">
-         <string>Inserisci il nome del farmaco</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QLineEdit" name="lineEditMg">
-        <property name="toolTip">
-         <string>Inserire quantità principio attivo per dosa</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QComboBox" name="comboBoxTipologia">
-        <property name="toolTip">
-         <string>Seleziona la tipologia del farmaco</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QLineEdit" name="lineEditQuantita">
-        <property name="toolTip">
-         <string>Inserisci la quantità per ogni confezione</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </widget>
-  </widget>
-  <widget class="QFrame" name="frame_2">
-   <property name="geometry">
-    <rect>
-     <x>30</x>
-     <y>200</y>
-     <width>481</width>
-     <height>80</height>
-    </rect>
-   </property>
-   <property name="frameShape">
-    <enum>QFrame::Shape::StyledPanel</enum>
-   </property>
-   <property name="frameShadow">
-    <enum>QFrame::Shadow::Raised</enum>
-   </property>
-   <widget class="QWidget" name="horizontalLayoutWidget">
-    <property name="geometry">
-     <rect>
-      <x>49</x>
-      <y>0</y>
-      <width>431</width>
-      <height>80</height>
-     </rect>
-    </property>
-    <layout class="QHBoxLayout" name="horizontalLayout">
+     <property name="horizontalSpacing">
+      <number>14</number>
+     </property>
+     <property name="verticalSpacing">
+      <number>10</number>
+     </property>
+     <item row="0" column="0">
+      <widget class="QLabel" name="labelNome">
+       <property name="text">
+        <string>Nome</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QLineEdit" name="lineEditNome">
+       <property name="toolTip">
+        <string>Inserisci il nome del farmaco</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="labelMg">
+       <property name="text">
+        <string>mg/ml</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QLineEdit" name="lineEditMg">
+       <property name="toolTip">
+        <string>Inserire quantità principio attivo per dose</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="0">
+      <widget class="QLabel" name="labelTipologia">
+       <property name="text">
+        <string>Tipologia</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="1">
+      <widget class="QComboBox" name="comboBoxTipologia">
+       <property name="toolTip">
+        <string>Seleziona la tipologia del farmaco</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="0">
+      <widget class="QLabel" name="labelQuantita">
+       <property name="text">
+        <string>Quantità per confezione</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="1">
+      <widget class="QLineEdit" name="lineEditQuantita">
+       <property name="toolTip">
+        <string>Inserisci la quantità per ogni confezione</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="buttonsLayout">
+     <property name="spacing">
+      <number>10</number>
+     </property>
      <item>
       <widget class="QPushButton" name="buttonMedicineInelenco">
+       <property name="cursor">
+        <cursorShape>PointingHandCursor</cursorShape>
+       </property>
        <property name="toolTip">
-        <string>Mostra l'lenco delle medicine</string>
+        <string>Mostra l'elenco dei farmaci</string>
        </property>
        <property name="text">
         <string>Farmaci in Elenco</string>
@@ -184,50 +196,50 @@
       </widget>
      </item>
      <item>
+      <spacer name="horizontalSpacerButtons">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
       <widget class="QPushButton" name="buttonEsci">
+       <property name="cursor">
+        <cursorShape>PointingHandCursor</cursorShape>
+       </property>
        <property name="toolTip">
-        <string>Esce da pop-up</string>
+        <string>Chiude la finestra</string>
        </property>
        <property name="text">
         <string>Esci</string>
        </property>
       </widget>
      </item>
+     <item>
+      <widget class="QPushButton" name="buttonAggiungi">
+       <property name="cursor">
+        <cursorShape>PointingHandCursor</cursorShape>
+       </property>
+       <property name="toolTip">
+        <string>Aggiunge il farmaco all'elenco</string>
+       </property>
+       <property name="text">
+        <string>Aggiungi</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
     </layout>
-   </widget>
-  </widget>
-  <widget class="QFrame" name="frame_3">
-   <property name="geometry">
-    <rect>
-     <x>510</x>
-     <y>20</y>
-     <width>120</width>
-     <height>261</height>
-    </rect>
-   </property>
-   <property name="frameShape">
-    <enum>QFrame::Shape::StyledPanel</enum>
-   </property>
-   <property name="frameShadow">
-    <enum>QFrame::Shadow::Raised</enum>
-   </property>
-   <widget class="QPushButton" name="buttonAggiungi">
-    <property name="geometry">
-     <rect>
-      <x>10</x>
-      <y>13</y>
-      <width>101</width>
-      <height>231</height>
-     </rect>
-    </property>
-    <property name="toolTip">
-     <string>Aggiunge il famco all'elenco </string>
-    </property>
-    <property name="text">
-     <string>Aggiungi</string>
-    </property>
-   </widget>
-  </widget>
+   </item>
+  </layout>
  </widget>
  <tabstops>
   <tabstop>lineEditNome</tabstop>

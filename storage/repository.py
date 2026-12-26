@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from peewee import JOIN
+from peewee import JOIN, IntegrityError
 
 from core.models import FarmacoDTO, RicettaDTO
 from storage.database import db
@@ -75,6 +75,33 @@ class PeeweeFarmaciRepository:
             )
             return _farmaco_to_dto(obj)
 
+    def update_farmaco(self, farmaco: FarmacoDTO) -> FarmacoDTO:
+        if farmaco.id is None:
+            raise ValueError("ID farmaco mancante.")
+        with db.atomic():
+            row = Farmaco.get_or_none(Farmaco.id == farmaco.id)
+            if row is None:
+                raise ValueError(f"Farmaco con id={farmaco.id} non trovato.")
+            row.nome = farmaco.nome.strip()
+            row.mg = farmaco.mg.strip()
+            row.tipologia = _get_or_create_tipologia(farmaco.tipologia)
+            row.quantita = farmaco.quantita.strip()
+            try:
+                row.save()
+            except IntegrityError as exc:
+                raise ValueError("Esiste già un farmaco identico in elenco.") from exc
+            return _farmaco_to_dto(row)
+
+    def delete_farmaco(self, farmaco_id: int) -> bool:
+        with db.atomic():
+            try:
+                deleted = Farmaco.delete().where(Farmaco.id == farmaco_id).execute()
+                return deleted > 0
+            except IntegrityError as exc:
+                raise ValueError(
+                    "Impossibile eliminare il farmaco perché è collegato ad almeno una ricetta."
+                ) from exc
+
     def list_ricette(self, titolare: str | None = None) -> list[RicettaDTO]:
         query = (
             Ricetta.select(Ricetta, Titolare, Farmaco, Tipologia)
@@ -107,6 +134,33 @@ class PeeweeFarmaciRepository:
                 ritirato=ricetta.ritirato,
                 ricetta=ricetta.ricetta.strip(),
             )
+            return _ricetta_to_dto(row)
+
+    def update_ricetta(self, ricetta: RicettaDTO) -> RicettaDTO:
+        if ricetta.id is None:
+            raise ValueError("ID ricetta mancante.")
+        with db.atomic():
+            row = Ricetta.get_or_none(Ricetta.id == ricetta.id)
+            if row is None:
+                raise ValueError(f"Ricetta con id={ricetta.id} non trovata.")
+            titolare_obj = _get_or_create_titolare(ricetta.titolare)
+            tipologia_obj = _get_or_create_tipologia(ricetta.tipologia)
+            farmaco_obj, _ = Farmaco.get_or_create(
+                nome=ricetta.farmaco.strip(),
+                mg=ricetta.mg.strip(),
+                tipologia=tipologia_obj,
+                quantita=ricetta.quantita.strip(),
+            )
+            if row.prossima_ricetta != ricetta.prossima_ricetta:
+                row.ultima_notifica_inviata = None
+            row.titolare = titolare_obj
+            row.farmaco = farmaco_obj
+            row.confezioni_prescritte = ricetta.confezioni_prescritte
+            row.ultima_ricetta = ricetta.ultima_ricetta
+            row.prossima_ricetta = ricetta.prossima_ricetta
+            row.ritirato = ricetta.ritirato
+            row.ricetta = ricetta.ricetta.strip()
+            row.save()
             return _ricetta_to_dto(row)
 
     def set_ritirato(self, ricetta_id: int, ritirato: bool) -> bool:
@@ -146,4 +200,20 @@ class PeeweeFarmaciRepository:
             )
             if not created:
                 row.value = str(days)
+                row.save()
+
+    def get_notification_recipient(self, default: str = "") -> str:
+        row = AppSetting.get_or_none(AppSetting.key == "notification_recipient")
+        if row is None or not row.value.strip():
+            return default
+        return row.value.strip()
+
+    def set_notification_recipient(self, recipient: str) -> None:
+        with db.atomic():
+            row, created = AppSetting.get_or_create(
+                key="notification_recipient",
+                defaults={"value": recipient.strip()},
+            )
+            if not created:
+                row.value = recipient.strip()
                 row.save()
