@@ -130,6 +130,22 @@ class FarmaciStorageTests(unittest.TestCase):
         self.assertTrue(updated.ritirato)
         self.assertEqual(updated.ricetta, "r2.pdf")
 
+    def test_list_ricette_orders_due_first(self) -> None:
+        self.service.create_ricetta(
+            RicettaDTO("Mario", "GiaRitirato", "10", "30", 1, "Compresse", None, date(2026, 10, 1), True)
+        )
+        self.service.create_ricetta(
+            RicettaDTO("Mario", "SenzaData", "10", "30", 1, "Compresse", None, None, False)
+        )
+        self.service.create_ricetta(
+            RicettaDTO("Mario", "PiuLontana", "10", "30", 1, "Compresse", None, date(2027, 2, 1), False)
+        )
+        self.service.create_ricetta(
+            RicettaDTO("Mario", "PiuUrgente", "10", "30", 1, "Compresse", None, date(2026, 12, 27), False)
+        )
+        names = [r.farmaco for r in self.service.list_ricette()]
+        self.assertEqual(names, ["PiuUrgente", "PiuLontana", "SenzaData", "GiaRitirato"])
+
     def test_ensure_scadenziario_header_idempotent_and_backup(self) -> None:
         csv_file = self.tmp_dir / "scadenziario.csv"
         backup_dir = self.tmp_dir / "backups"

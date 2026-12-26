@@ -110,7 +110,17 @@ class FarmaciService:
 
     def list_ricette(self, titolare: str | None = None) -> list[RicettaDTO]:
         filtro = titolare.strip() if titolare and titolare.strip() else None
-        return self._repo.list_ricette(titolare=filtro)
+        rows = self._repo.list_ricette(titolare=filtro)
+        return sorted(
+            rows,
+            key=lambda r: (
+                r.ritirato,
+                r.prossima_ricetta is None,
+                r.prossima_ricetta or date.max,
+                r.titolare.lower(),
+                r.farmaco.lower(),
+            ),
+        )
 
     def create_ricetta(self, ricetta: RicettaDTO) -> RicettaDTO:
         if not ricetta.titolare.strip():
