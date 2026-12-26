@@ -1,0 +1,177 @@
+"""Controller PyQt6 per la finestra principale ui/main.ui."""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+
+from PyQt6 import QtCore, QtGui, QtWidgets, uic
+
+from core.config import AppConfig
+from core.models import RicettaDTO
+from core.services import FarmaciService
+from ui.inserisci_ricetta_dialog import InserisciRicettaDialog
+
+
+def _fmt_date(value: date | None) -> str:
+    return value.strftime("%d/%m/%Y") if value is not None else ""
+
+
+class MainWindow(QtWidgets.QMainWindow):
+    """Finestra principale dell'applicazione collegata a FarmaciService."""
+
+    def __init__(
+        self,
+        service: FarmaciService,
+        config: AppConfig,
+        parent: QtWidgets.QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._service = service
+        self._config = config
+        self._filtro_titolare: str | None = None
+
+        ui_path = self._config.base_dir / "ui" / "main.ui"
+        uic.loadUi(str(ui_path), self)
+
+        self._load_images()
+        self._configure_tables()
+        self._connect_signals()
+        self.refresh_farmaci()
+
+    def _load_images(self) -> None:
+        """Carica icona e immagini da disco (PyQt6 non usa .qrc compilati)."""
+        ico_path = self._config.base_dir / "Immagini" / "Icone" / "Caduceo.ico"
+        if ico_path.is_file():
+            self.setWindowIcon(QtGui.QIcon(str(ico_path)))
+
+        caduceo_path = (self._config.base_dir / "Immagini" / "Caduceo.jpg").as_posix()
+        if Path(caduceo_path).is_file():
+            self.frameCaduceo.setStyleSheet(f"image: url({caduceo_path});")
+
+        logo_path = (self._config.base_dir / "Immagini" / "Logo-Jorgian-Development.png").as_posix()
+        if Path(logo_path).is_file():
+            self.lblLogo.setStyleSheet(f"image: url({logo_path});")
+
+    def _configure_tables(self) -> None:
+        self.tableFarmaci.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tableFarmaci.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
+        self.tableFarmaci.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.tableFarmaci.horizontalHeader().setStretchLastSection(True)
+
+    def _connect_signals(self) -> None:
+        self.btnSelezionaUtente.clicked.connect(self._on_seleziona_utente)
+        self.btnInserisciRicetta.clicked.connect(self._on_inserisci_ricetta)
+        self.btnVisualizzaRicetta.clicked.connect(self._on_visualizza_ricetta)
+        self.btnRitirato.clicked.connect(self._on_ritirato)
+        self.btnEliminaRecord.clicked.connect(self._on_elimina_record)
+        self.btnModificaRecord.clicked.connect(self._on_modifica_record)
+        self.btnEsci.clicked.connect(self.close)
+
+    def refresh_farmaci(self) -> None:
+        rows: list[RicettaDTO] = self._service.list_ricette(titolare=self._filtro_titolare)
+        self.tableFarmaci.setRowCount(len(rows))
+
+        for row_idx, item in enumerate(rows):
+            values = [
+                item.titolare,
+                item.farmaco,
+                item.mg,
+                item.quantita,
+                str(item.confezioni_prescritte),
+                item.tipologia,
+                _fmt_date(item.ultima_ricetta),
+                _fmt_date(item.prossima_ricetta),
+                "Sì" if item.ritirato else "No",
+                item.ricetta,
+            ]
+            for col_idx, text in enumerate(values):
+                cell = QtWidgets.QTableWidgetItem(text)
+                if col_idx == 0 and item.id is not None:
+                    cell.setData(QtCore.Qt.ItemDataRole.UserRole, item.id)
+                self.tableFarmaci.setItem(row_idx, col_idx, cell)
+
+        self.tableFarmaci.resizeColumnsToContents()
+
+    def _selected_ricetta_id(self) -> int | None:
+        row = self.tableFarmaci.currentRow()
+        if row < 0:
+            return None
+        item = self.tableFarmaci.item(row, 0)
+        if item is None:
+            return None
+        ricetta_id = item.data(QtCore.Qt.ItemDataRole.UserRole)
+        return int(ricetta_id) if ricetta_id is not None else None
+
+    def _on_seleziona_utente(self) -> None:
+        titolari = ["Tutti"] + self._service.list_titolari()
+        current_idx = 0
+        if self._filtro_titolare and self._filtro_titolare in titolari:
+            current_idx = titolari.index(self._filtro_titolare)
+
+        scelta, ok = QtWidgets.QInputDialog.getItem(
+            self,
+            "Seleziona Utente",
+            "Filtra per titolare:",
+            titolari,
+            current_idx,
+            False,
+        )
+        if not ok:
+            return
+        self._filtro_titolare = None if scelta == "Tutti" else scelta
+        self.refresh_farmaci()
+
+    def _on_inserisci_ricetta(self) -> None:
+        dialog = InserisciRicettaDialog(self._service, self._config, parent=self)
+        if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+            self.refresh_farmaci()
+
+    def _on_ritirato(self) -> None:
+        ricetta_id = self._selected_ricetta_id()
+        if ricetta_id is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga.")
+            return
+        row = self.tableFarmaci.currentRow()
+        stato_attuale = self.tableFarmaci.item(row, 8).text() == "Sì"
+        self._service.mark_ritirato(ricetta_id, not stato_attuale)
+        self.refresh_farmaci()
+
+    def _on_elimina_record(self) -> None:
+        ricetta_id = self._selected_ricetta_id()
+        if ricetta_id is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga da eliminare.")
+            return
+        reply = QtWidgets.QMessageBox.question(
+            self,
+            "Conferma eliminazione",
+            "Vuoi eliminare definitivamente la ricetta selezionata?",
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+        )
+        if reply == QtWidgets.QMessageBox.StandardButton.Yes:
+            self._service.delete_ricetta(ricetta_id)
+            self.refresh_farmaci()
+
+    def _on_visualizza_ricetta(self) -> None:
+        row = self.tableFarmaci.currentRow()
+        if row < 0:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga.")
+            return
+        raw_pdf = self.tableFarmaci.item(row, 9).text().strip()
+        if not raw_pdf:
+            QtWidgets.QMessageBox.information(self, "PDF non presente", "Nessun file ricetta associato a questa riga.")
+            return
+        candidate = Path(raw_pdf)
+        if not candidate.is_absolute():
+            candidate = self._config.pdf_dir / "prescrizioni" / raw_pdf
+        if not candidate.is_file():
+            QtWidgets.QMessageBox.warning(self, "File non trovato", f"File PDF non trovato:\n{candidate}")
+            return
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(candidate)))
+
+    def _on_modifica_record(self) -> None:
+        QtWidgets.QMessageBox.information(
+            self,
+            "In arrivo",
+            "La modifica diretta del record verrà aggiunta nel prossimo step.",
+        )
