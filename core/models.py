@@ -31,4 +31,5 @@ class RicettaDTO:
     prossima_ricetta: date | None
     ritirato: bool = False
     ricetta: str = ""
+    ultima_notifica_inviata: date | None = None
     id: int | None = None

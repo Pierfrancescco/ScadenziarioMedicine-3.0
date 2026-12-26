@@ -31,7 +31,15 @@ def init_database(db_path: Path | str) -> SqliteDatabase:
     )
     db.connect(reuse_if_open=True)
     db.create_tables([Titolare, Tipologia, Farmaco, Ricetta], safe=True)
+    _ensure_schema_migrations()
     return db
+
+
+def _ensure_schema_migrations() -> None:
+    """Aggiunge colonne introdotte dopo la creazione iniziale senza perdere dati."""
+    columns = {row[1] for row in db.execute_sql("PRAGMA table_info(ricette);").fetchall()}
+    if "ultima_notifica_inviata" not in columns:
+        db.execute_sql("ALTER TABLE ricette ADD COLUMN ultima_notifica_inviata DATE;")
 
 
 def backup_database(db_path: Path, backup_dir: Path) -> Path | None:

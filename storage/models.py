@@ -64,6 +64,7 @@ class Ricetta(BaseModel):
     prossima_ricetta = DateField(null=True)
     ritirato = BooleanField(default=False)
     ricetta = CharField(default="", max_length=512)
+    ultima_notifica_inviata = DateField(null=True)
 
     class Meta:
         table_name = "ricette"

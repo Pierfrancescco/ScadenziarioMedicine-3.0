@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from peewee import JOIN
 
 from core.models import FarmacoDTO, RicettaDTO
@@ -45,6 +47,7 @@ def _ricetta_to_dto(row: Ricetta) -> RicettaDTO:
         prossima_ricetta=row.prossima_ricetta,
         ritirato=bool(row.ritirato),
         ricetta=row.ricetta,
+        ultima_notifica_inviata=row.ultima_notifica_inviata,
     )
 
 
@@ -115,3 +118,13 @@ class PeeweeFarmaciRepository:
         with db.atomic():
             deleted = Ricetta.delete().where(Ricetta.id == ricetta_id).execute()
             return deleted > 0
+
+    def mark_notified(self, ricetta_ids: list[int], sent_on: date) -> int:
+        if not ricetta_ids:
+            return 0
+        with db.atomic():
+            return (
+                Ricetta.update(ultima_notifica_inviata=sent_on)
+                .where(Ricetta.id.in_(ricetta_ids))
+                .execute()
+            )
