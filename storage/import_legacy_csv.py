@@ -11,7 +11,7 @@ from pathlib import Path
 from core.analisi_services import parse_datetime_flexible
 from core.services import parse_bool_flexible, parse_date_flexible
 from storage.database import db
-from storage.models import Analisi, Esame, Farmaco, Ricetta, Tipologia, Titolare, Zona
+from storage.models import Analisi, Esame, Farmaco, Ricetta, Specialita, Tipologia, Titolare, Visita, Zona
 
 ANALISI_HEADER = [
     "titolare",
@@ -22,6 +22,17 @@ ANALISI_HEADER = [
     "data_prescrizione",
     "data_appuntamento",
     "esito",
+]
+VISITE_HEADER = [
+    "titolare",
+    "specialita",
+    "medico_struttura",
+    "motivo",
+    "data_prescrizione",
+    "data_appuntamento",
+    "prescrizione",
+    "referto",
+    "annullata",
 ]
 
 ELENCO_FARMACI_HEADER = ["nome", "mg", "tipologia", "quantita"]
@@ -263,6 +274,70 @@ def import_analisi(csv_path: Path) -> ImportStats:
     return stats
 
 
+def import_visite(csv_path: Path) -> ImportStats:
+    """Importa visite.csv nella tabella visite in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:2] == ["titolare", "specialita"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
+            (
+                titolare_nome,
+                specialita_nome,
+                medico_struttura,
+                motivo,
+                data_prescr_raw,
+                data_app_raw,
+                prescrizione_pdf,
+                referto_pdf,
+                annullata_raw,
+            ) = padded[:9]
+
+            if not titolare_nome or not specialita_nome:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: titolare o specialità mancante")
+                continue
+
+            try:
+                data_prescr = parse_date_flexible(data_prescr_raw)
+                data_app = parse_datetime_flexible(data_app_raw)
+                annullata = parse_bool_flexible(annullata_raw)
+            except ValueError as exc:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: {exc}")
+                continue
+
+            titolare_obj, _ = Titolare.get_or_create(nome=titolare_nome)
+            spec_obj, _ = Specialita.get_or_create(nome=specialita_nome)
+
+            _, created = Visita.get_or_create(
+                titolare=titolare_obj,
+                specialita=spec_obj,
+                medico_struttura=medico_struttura,
+                motivo=motivo,
+                data_prescrizione=data_prescr,
+                data_appuntamento=data_app,
+                prescrizione=prescrizione_pdf,
+                referto=referto_pdf,
+                annullata=annullata,
+            )
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
 def import_elenco_farmaci(csv_path: Path) -> ImportStats:
     """Importa elenco-farmaci.csv (nome,mg,tipologia,quantita) in modo idempotente."""
     stats = ImportStats()
@@ -419,6 +494,70 @@ def import_analisi(csv_path: Path) -> ImportStats:
                 data_prescrizione=data_prescr,
                 data_appuntamento=data_app,
                 esito=esito_pdf,
+            )
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def import_visite(csv_path: Path) -> ImportStats:
+    """Importa visite.csv nella tabella visite in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:2] == ["titolare", "specialita"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
+            (
+                titolare_nome,
+                specialita_nome,
+                medico_struttura,
+                motivo,
+                data_prescr_raw,
+                data_app_raw,
+                prescrizione_pdf,
+                referto_pdf,
+                annullata_raw,
+            ) = padded[:9]
+
+            if not titolare_nome or not specialita_nome:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: titolare o specialità mancante")
+                continue
+
+            try:
+                data_prescr = parse_date_flexible(data_prescr_raw)
+                data_app = parse_datetime_flexible(data_app_raw)
+                annullata = parse_bool_flexible(annullata_raw)
+            except ValueError as exc:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: {exc}")
+                continue
+
+            titolare_obj, _ = Titolare.get_or_create(nome=titolare_nome)
+            spec_obj, _ = Specialita.get_or_create(nome=specialita_nome)
+
+            _, created = Visita.get_or_create(
+                titolare=titolare_obj,
+                specialita=spec_obj,
+                medico_struttura=medico_struttura,
+                motivo=motivo,
+                data_prescrizione=data_prescr,
+                data_appuntamento=data_app,
+                prescrizione=prescrizione_pdf,
+                referto=referto_pdf,
+                annullata=annullata,
             )
             if created:
                 stats.inserted += 1
@@ -623,6 +762,70 @@ def import_analisi(csv_path: Path) -> ImportStats:
                 data_prescrizione=data_prescr,
                 data_appuntamento=data_app,
                 esito=esito_pdf,
+            )
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def import_visite(csv_path: Path) -> ImportStats:
+    """Importa visite.csv nella tabella visite in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:2] == ["titolare", "specialita"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
+            (
+                titolare_nome,
+                specialita_nome,
+                medico_struttura,
+                motivo,
+                data_prescr_raw,
+                data_app_raw,
+                prescrizione_pdf,
+                referto_pdf,
+                annullata_raw,
+            ) = padded[:9]
+
+            if not titolare_nome or not specialita_nome:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: titolare o specialità mancante")
+                continue
+
+            try:
+                data_prescr = parse_date_flexible(data_prescr_raw)
+                data_app = parse_datetime_flexible(data_app_raw)
+                annullata = parse_bool_flexible(annullata_raw)
+            except ValueError as exc:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: {exc}")
+                continue
+
+            titolare_obj, _ = Titolare.get_or_create(nome=titolare_nome)
+            spec_obj, _ = Specialita.get_or_create(nome=specialita_nome)
+
+            _, created = Visita.get_or_create(
+                titolare=titolare_obj,
+                specialita=spec_obj,
+                medico_struttura=medico_struttura,
+                motivo=motivo,
+                data_prescrizione=data_prescr,
+                data_appuntamento=data_app,
+                prescrizione=prescrizione_pdf,
+                referto=referto_pdf,
+                annullata=annullata,
             )
             if created:
                 stats.inserted += 1

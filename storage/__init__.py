@@ -6,6 +6,7 @@ from storage.import_legacy_csv import (
     ANALISI_HEADER,
     ELENCO_FARMACI_HEADER,
     SCADENZIARIO_HEADER,
+    VISITE_HEADER,
     ImportStats,
     ensure_scadenziario_header,
     import_analisi,
@@ -13,6 +14,7 @@ from storage.import_legacy_csv import (
     import_esami,
     import_scadenziario,
     import_tipologie,
+    import_visite,
     import_zone,
 )
 from storage.models import Analisi, AppSetting, Esame, Farmaco, Ricetta, Specialita, Tipologia, Titolare, Visita, Zona
@@ -35,6 +37,7 @@ __all__ = [
     "Specialita",
     "Tipologia",
     "Titolare",
+    "VISITE_HEADER",
     "Visita",
     "Zona",
     "backup_database",
@@ -45,6 +48,7 @@ __all__ = [
     "import_esami",
     "import_scadenziario",
     "import_tipologie",
+    "import_visite",
     "import_zone",
     "init_database",
 ]
