@@ -6,6 +6,7 @@ from peewee import (
     BooleanField,
     CharField,
     DateField,
+    DateTimeField,
     ForeignKeyField,
     IntegerField,
     Model,
@@ -78,3 +79,39 @@ class AppSetting(BaseModel):
 
     class Meta:
         table_name = "app_settings"
+
+
+class Esame(BaseModel):
+    """Categoria/metodica di esame clinico o strumentale (da Esami.csv)."""
+
+    categoria = CharField(unique=True, max_length=120)
+
+    class Meta:
+        table_name = "esami"
+
+
+class Zona(BaseModel):
+    """Topografia anatomica (da Zone.csv: Macro-Area e Distretto Specifico)."""
+
+    macro_area = CharField(max_length=120)
+    distretto_specifico = CharField(max_length=160)
+
+    class Meta:
+        table_name = "zone"
+        indexes = ((("macro_area", "distretto_specifico"), True),)
+
+
+class Analisi(BaseModel):
+    """Richieste ed esiti delle analisi mediche (tab Analisi)."""
+
+    titolare = ForeignKeyField(Titolare, backref="analisi", on_delete="RESTRICT")
+    prescrizione = CharField(default="", max_length=512)
+    esame = ForeignKeyField(Esame, backref="analisi", on_delete="RESTRICT")
+    zona = ForeignKeyField(Zona, backref="analisi", null=True, on_delete="SET NULL")
+    specifico = CharField(default="", max_length=200)
+    data_prescrizione = DateField(null=True)
+    data_appuntamento = DateTimeField(null=True)
+    esito = CharField(default="", max_length=512)
+
+    class Meta:
+        table_name = "analisi"

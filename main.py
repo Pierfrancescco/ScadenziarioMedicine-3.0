@@ -9,8 +9,10 @@ from types import TracebackType
 
 from PyQt6 import QtWidgets
 
+from core.analisi_services import AnalisiService
 from core.config import load_config
 from core.services import FarmaciService
+from storage.analisi_repository import PeeweeAnalisiRepository
 from storage.database import db, init_database
 from storage.repository import PeeweeFarmaciRepository
 from ui.main_window import MainWindow
@@ -59,7 +61,8 @@ def main() -> int:
         _setup_logging(cfg.log_dir)
         init_database(cfg.db_path)
         service = FarmaciService(PeeweeFarmaciRepository())
-        window = MainWindow(service=service, config=cfg)
+        analisi_service = AnalisiService(PeeweeAnalisiRepository())
+        window = MainWindow(service=service, config=cfg, analisi_service=analisi_service)
     except Exception as exc:
         logging.exception("Errore fatale durante l'avvio")
         QtWidgets.QMessageBox.critical(

@@ -1,0 +1,110 @@
+"""Test unitari per servizi, modelli Peewee e importer CSV della Tab Analisi."""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from datetime import date, datetime
+from pathlib import Path
+
+from core.analisi_services import AnalisiService, parse_datetime_flexible
+from core.models import AnalisiDTO
+from storage.analisi_repository import PeeweeAnalisiRepository
+from storage.database import db, init_database
+from storage.import_legacy_csv import import_analisi, import_esami, import_zone
+
+
+class AnalisiStorageTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp_dir = Path(self._tmp.name)
+        init_database(self.tmp_dir / "test.db")
+        self.service = AnalisiService(PeeweeAnalisiRepository())
+
+    def tearDown(self) -> None:
+        if not db.is_closed():
+            db.close()
+        self._tmp.cleanup()
+
+    def test_import_esami_zone_analisi_idempotent(self) -> None:
+        esami_csv = self.tmp_dir / "Esami.csv"
+        esami_csv.write_text("Categoria\nSangue\nRisonanza Magnetica\n", encoding="utf-8")
+        s_es = import_esami(esami_csv)
+        self.assertEqual((s_es.processed, s_es.inserted), (2, 2))
+        self.assertEqual(import_esami(esami_csv).inserted, 0)
+
+        zone_csv = self.tmp_dir / "Zone.csv"
+        zone_csv.write_text(
+            "Macro-Area;Distretto Specifico\n"
+            "Arti Superiori;Spalla (DX / SX)\n"
+            "Apparato Digerente;Fegato\n",
+            encoding="utf-8",
+        )
+        s_zo = import_zone(zone_csv)
+        self.assertEqual((s_zo.processed, s_zo.inserted), (2, 2))
+        self.assertEqual(import_zone(zone_csv).inserted, 0)
+
+        analisi_csv = self.tmp_dir / "Analisi.csv"
+        analisi_csv.write_text(
+            "titolare,prescrizione,esame,zona,specifico,data_prescrizione,data_appuntamento,esito\n"
+            "Mario Rossi,p1.pdf,Risonanza Magnetica,Arti Superiori,Spalla (DX / SX),01/12/2026,15/01/2027 09:30,\n"
+            "Mario Rossi,p2.pdf,Sangue,Sistemico,,02/12/2026,,esito.pdf\n",
+            encoding="utf-8",
+        )
+        s_an = import_analisi(analisi_csv)
+        self.assertEqual((s_an.processed, s_an.inserted, len(s_an.errors)), (2, 2, 0))
+        self.assertEqual(import_analisi(analisi_csv).inserted, 0)
+
+        # In cima quelle senza esito
+        rows = self.service.list_analisi()
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0].esame, "Risonanza Magnetica")
+        self.assertEqual(rows[0].esito, "")
+        self.assertEqual(rows[1].esito, "esito.pdf")
+
+    def test_crud_and_cascading_zone_filter(self) -> None:
+        zone_csv = self.tmp_dir / "Zone.csv"
+        zone_csv.write_text(
+            "Macro-Area;Distretto Specifico\nApparato Digerente;Fegato\nApparato Digerente;Pancreas\n",
+            encoding="utf-8",
+        )
+        import_zone(zone_csv)
+        self.assertEqual(self.service.list_distretti("Apparato Digerente"), ["Fegato", "Pancreas"])
+
+        created = self.service.create_analisi(
+            AnalisiDTO(
+                titolare="Anna Bianchi",
+                prescrizione="p.pdf",
+                esame="Ecografia",
+                zona="Apparato Digerente",
+                specifico="Fegato",
+                data_prescrizione=date(2026, 12, 10),
+                data_appuntamento=datetime(2027, 1, 20, 10, 0),
+                esito="",
+            )
+        )
+        updated = self.service.update_analisi(
+            AnalisiDTO(
+                id=created.id,
+                titolare="Anna Bianchi",
+                prescrizione="p.pdf",
+                esame="Ecografia",
+                zona="Apparato Digerente",
+                specifico="Fegato",
+                data_prescrizione=date(2026, 12, 10),
+                data_appuntamento=datetime(2027, 1, 20, 10, 0),
+                esito="referto.pdf",
+            )
+        )
+        self.assertEqual(updated.esito, "referto.pdf")
+        self.assertEqual(len(self.service.list_analisi(only_pending=True)), 0)
+        self.assertTrue(self.service.delete_analisi(created.id))  # type: ignore[arg-type]
+
+    def test_parse_datetime_flexible(self) -> None:
+        self.assertEqual(parse_datetime_flexible("15/01/2027 09:30"), datetime(2027, 1, 15, 9, 30))
+        self.assertEqual(parse_datetime_flexible("15/01/2027"), datetime(2027, 1, 15, 0, 0))
+        self.assertIsNone(parse_datetime_flexible(""))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -8,9 +8,21 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from core.analisi_services import parse_datetime_flexible
 from core.services import parse_bool_flexible, parse_date_flexible
 from storage.database import db
-from storage.models import Farmaco, Ricetta, Tipologia, Titolare
+from storage.models import Analisi, Esame, Farmaco, Ricetta, Tipologia, Titolare, Zona
+
+ANALISI_HEADER = [
+    "titolare",
+    "prescrizione",
+    "esame",
+    "zona",
+    "specifico",
+    "data_prescrizione",
+    "data_appuntamento",
+    "esito",
+]
 
 ELENCO_FARMACI_HEADER = ["nome", "mg", "tipologia", "quantita"]
 SCADENZIARIO_HEADER = [
@@ -127,6 +139,130 @@ def import_tipologie(csv_path: Path) -> ImportStats:
     return stats
 
 
+def import_esami(csv_path: Path) -> ImportStats:
+    """Importa Esami.csv (colonna Categoria) in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:1] == ["categoria"] else 0
+
+    with db.atomic():
+        for row in rows[start_idx:]:
+            stats.processed += 1
+            categoria = row[0].strip() if row else ""
+            if not categoria:
+                stats.skipped += 1
+                continue
+            _, created = Esame.get_or_create(categoria=categoria)
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def import_zone(csv_path: Path) -> ImportStats:
+    """Importa Zone.csv (Macro-Area;Distretto Specifico) in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:1] == ["macro-area"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 2 - len(row))
+            macro, distretto = padded[:2]
+            if not macro or macro.lower() == "macro-area":
+                stats.skipped += 1
+                continue
+            _, created = Zona.get_or_create(macro_area=macro, distretto_specifico=distretto)
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def import_analisi(csv_path: Path) -> ImportStats:
+    """Importa Analisi.csv nella tabella analisi in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:2] == ["titolare", "prescrizione"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 8 - len(row))
+            (
+                titolare_nome,
+                prescrizione_pdf,
+                esame_nome,
+                zona_macro,
+                specifico,
+                data_prescr_raw,
+                data_app_raw,
+                esito_pdf,
+            ) = padded[:8]
+
+            if not titolare_nome or not esame_nome:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: titolare o esame mancante")
+                continue
+
+            try:
+                data_prescr = parse_date_flexible(data_prescr_raw)
+                data_app = parse_datetime_flexible(data_app_raw)
+            except ValueError as exc:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: {exc}")
+                continue
+
+            titolare_obj, _ = Titolare.get_or_create(nome=titolare_nome)
+            esame_obj, _ = Esame.get_or_create(categoria=esame_nome)
+            zona_obj = None
+            if zona_macro:
+                zona_obj, _ = Zona.get_or_create(
+                    macro_area=zona_macro,
+                    distretto_specifico=specifico,
+                )
+
+            _, created = Analisi.get_or_create(
+                titolare=titolare_obj,
+                prescrizione=prescrizione_pdf,
+                esame=esame_obj,
+                zona=zona_obj,
+                specifico=specifico,
+                data_prescrizione=data_prescr,
+                data_appuntamento=data_app,
+                esito=esito_pdf,
+            )
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
 def import_elenco_farmaci(csv_path: Path) -> ImportStats:
     """Importa elenco-farmaci.csv (nome,mg,tipologia,quantita) in modo idempotente."""
     stats = ImportStats()
@@ -159,6 +295,130 @@ def import_elenco_farmaci(csv_path: Path) -> ImportStats:
                 mg=mg,
                 tipologia=tipologia_obj,
                 quantita=quantita,
+            )
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def import_esami(csv_path: Path) -> ImportStats:
+    """Importa Esami.csv (colonna Categoria) in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:1] == ["categoria"] else 0
+
+    with db.atomic():
+        for row in rows[start_idx:]:
+            stats.processed += 1
+            categoria = row[0].strip() if row else ""
+            if not categoria:
+                stats.skipped += 1
+                continue
+            _, created = Esame.get_or_create(categoria=categoria)
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def import_zone(csv_path: Path) -> ImportStats:
+    """Importa Zone.csv (Macro-Area;Distretto Specifico) in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:1] == ["macro-area"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 2 - len(row))
+            macro, distretto = padded[:2]
+            if not macro or macro.lower() == "macro-area":
+                stats.skipped += 1
+                continue
+            _, created = Zona.get_or_create(macro_area=macro, distretto_specifico=distretto)
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def import_analisi(csv_path: Path) -> ImportStats:
+    """Importa Analisi.csv nella tabella analisi in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:2] == ["titolare", "prescrizione"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 8 - len(row))
+            (
+                titolare_nome,
+                prescrizione_pdf,
+                esame_nome,
+                zona_macro,
+                specifico,
+                data_prescr_raw,
+                data_app_raw,
+                esito_pdf,
+            ) = padded[:8]
+
+            if not titolare_nome or not esame_nome:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: titolare o esame mancante")
+                continue
+
+            try:
+                data_prescr = parse_date_flexible(data_prescr_raw)
+                data_app = parse_datetime_flexible(data_app_raw)
+            except ValueError as exc:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: {exc}")
+                continue
+
+            titolare_obj, _ = Titolare.get_or_create(nome=titolare_nome)
+            esame_obj, _ = Esame.get_or_create(categoria=esame_nome)
+            zona_obj = None
+            if zona_macro:
+                zona_obj, _ = Zona.get_or_create(
+                    macro_area=zona_macro,
+                    distretto_specifico=specifico,
+                )
+
+            _, created = Analisi.get_or_create(
+                titolare=titolare_obj,
+                prescrizione=prescrizione_pdf,
+                esame=esame_obj,
+                zona=zona_obj,
+                specifico=specifico,
+                data_prescrizione=data_prescr,
+                data_appuntamento=data_app,
+                esito=esito_pdf,
             )
             if created:
                 stats.inserted += 1
@@ -239,6 +499,130 @@ def import_scadenziario(csv_path: Path) -> ImportStats:
                 prossima_ricetta=prossima_dt,
                 ritirato=ritirato,
                 ricetta=ricetta_pdf,
+            )
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def import_esami(csv_path: Path) -> ImportStats:
+    """Importa Esami.csv (colonna Categoria) in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:1] == ["categoria"] else 0
+
+    with db.atomic():
+        for row in rows[start_idx:]:
+            stats.processed += 1
+            categoria = row[0].strip() if row else ""
+            if not categoria:
+                stats.skipped += 1
+                continue
+            _, created = Esame.get_or_create(categoria=categoria)
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def import_zone(csv_path: Path) -> ImportStats:
+    """Importa Zone.csv (Macro-Area;Distretto Specifico) in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:1] == ["macro-area"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 2 - len(row))
+            macro, distretto = padded[:2]
+            if not macro or macro.lower() == "macro-area":
+                stats.skipped += 1
+                continue
+            _, created = Zona.get_or_create(macro_area=macro, distretto_specifico=distretto)
+            if created:
+                stats.inserted += 1
+            else:
+                stats.skipped += 1
+    return stats
+
+
+def import_analisi(csv_path: Path) -> ImportStats:
+    """Importa Analisi.csv nella tabella analisi in modo idempotente."""
+    stats = ImportStats()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"File CSV non trovato: {csv_path}")
+
+    _, rows = _read_csv_lines(csv_path)
+    if not rows:
+        return stats
+
+    header = _normalize_header(rows[0])
+    start_idx = 1 if header[:2] == ["titolare", "prescrizione"] else 0
+
+    with db.atomic():
+        for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
+            stats.processed += 1
+            padded = [c.strip() for c in row] + [""] * max(0, 8 - len(row))
+            (
+                titolare_nome,
+                prescrizione_pdf,
+                esame_nome,
+                zona_macro,
+                specifico,
+                data_prescr_raw,
+                data_app_raw,
+                esito_pdf,
+            ) = padded[:8]
+
+            if not titolare_nome or not esame_nome:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: titolare o esame mancante")
+                continue
+
+            try:
+                data_prescr = parse_date_flexible(data_prescr_raw)
+                data_app = parse_datetime_flexible(data_app_raw)
+            except ValueError as exc:
+                stats.skipped += 1
+                stats.errors.append(f"Riga {line_no}: {exc}")
+                continue
+
+            titolare_obj, _ = Titolare.get_or_create(nome=titolare_nome)
+            esame_obj, _ = Esame.get_or_create(categoria=esame_nome)
+            zona_obj = None
+            if zona_macro:
+                zona_obj, _ = Zona.get_or_create(
+                    macro_area=zona_macro,
+                    distretto_specifico=specifico,
+                )
+
+            _, created = Analisi.get_or_create(
+                titolare=titolare_obj,
+                prescrizione=prescrizione_pdf,
+                esame=esame_obj,
+                zona=zona_obj,
+                specifico=specifico,
+                data_prescrizione=data_prescr,
+                data_appuntamento=data_app,
+                esito=esito_pdf,
             )
             if created:
                 stats.inserted += 1

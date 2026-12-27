@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import logging
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 
+from core.analisi_services import AnalisiService
 from core.config import AppConfig
 from core.ignore_list import load_ignored_farmaci
-from core.models import RicettaDTO
+from core.models import AnalisiDTO, RicettaDTO
 from core.notifications import load_smtp_settings, save_smtp_credentials
 from core.services import FarmaciService
+from ui.inserisci_analisi_dialog import InserisciAnalisiDialog
 from ui.inserisci_ricetta_dialog import InserisciRicettaDialog
 from ui.ui_loader import load_ui_safe
 
@@ -21,6 +23,14 @@ logger = logging.getLogger(__name__)
 
 def _fmt_date(value: date | None) -> str:
     return value.strftime("%d/%m/%Y") if value is not None else ""
+
+
+def _fmt_datetime(value: datetime | None) -> str:
+    if value is None:
+        return ""
+    if value.hour == 0 and value.minute == 0:
+        return value.strftime("%d/%m/%Y")
+    return value.strftime("%d/%m/%Y %H:%M")
 
 
 class SmtpCredentialsDialog(QtWidgets.QDialog):
@@ -46,14 +56,18 @@ class MainWindow(QtWidgets.QMainWindow):
         self,
         service: FarmaciService,
         config: AppConfig,
+        analisi_service: AnalisiService | None = None,
         parent: QtWidgets.QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._service = service
+        self._analisi_service = analisi_service
         self._config = config
         self._filtro_titolare: str | None = None
         self._mostra_storico: bool = False
+        self._solo_attesa: bool = False
         self._ricette_by_id: dict[int, RicettaDTO] = {}
+        self._analisi_by_id: dict[int, AnalisiDTO] = {}
 
         ui_path = self._config.base_dir / "ui" / "main.ui"
         load_ui_safe(ui_path, self)
@@ -62,7 +76,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self._configure_tables()
         self._init_notification_settings()
         self._connect_signals()
+        self._on_tab_changed(self.tabWidget.currentIndex())
         self.refresh_farmaci()
+        self.refresh_analisi()
 
     def _load_images(self) -> None:
         """Carica icona e immagini da disco (PyQt6 non usa .qrc compilati)."""
@@ -79,10 +95,11 @@ class MainWindow(QtWidgets.QMainWindow):
             self.lblLogo.setStyleSheet(f"image: url({logo_path});")
 
     def _configure_tables(self) -> None:
-        self.tableFarmaci.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
-        self.tableFarmaci.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
-        self.tableFarmaci.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.tableFarmaci.horizontalHeader().setStretchLastSection(True)
+        for table in (self.tableFarmaci, self.tableAnalisi):
+            table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+            table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
+            table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+            table.horizontalHeader().setStretchLastSection(True)
 
     def _init_notification_settings(self) -> None:
         options = [1, 3, 5, 7, 10, 14, 21, 30]
@@ -104,9 +121,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lineEditEmailNotifiche.setText(saved_email)
 
     def _connect_signals(self) -> None:
+        self.tabWidget.currentChanged.connect(self._on_tab_changed)
         self.comboPreavvisoGiorni.currentIndexChanged.connect(self._on_preavviso_changed)
         self.lineEditEmailNotifiche.editingFinished.connect(self._on_email_notifiche_changed)
         self.btnConfiguraEmail.clicked.connect(self._on_configura_email)
+        # Pagina 0: Farmaci
         self.btnSelezionaUtente.clicked.connect(self._on_seleziona_utente)
         self.btnMostraStorico.toggled.connect(self._on_mostra_storico_toggled)
         self.btnInserisciRicetta.clicked.connect(self._on_inserisci_ricetta)
@@ -115,6 +134,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.btnEliminaRecord.clicked.connect(self._on_elimina_record)
         self.btnModificaRecord.clicked.connect(self._on_modifica_record)
         self.btnEsci.clicked.connect(self.close)
+
+        # Pagina 1: Analisi
+        self.btnAnalisiUtente.clicked.connect(self._on_seleziona_utente)
+        self.btnAnalisiSoloAttesa.toggled.connect(self._on_analisi_solo_attesa_toggled)
+        self.btnAnalisiInserisci.clicked.connect(self._on_analisi_inserisci)
+        self.btnAnalisiPrescrizione.clicked.connect(self._on_analisi_prescrizione)
+        self.btnAnalisiEsito.clicked.connect(self._on_analisi_esito)
+        self.btnAnalisiAggiorna.clicked.connect(self._on_analisi_aggiorna)
+        self.btnAnalisiElimina.clicked.connect(self._on_analisi_elimina)
+        self.btnAnalisiEsci.clicked.connect(self.close)
 
     def refresh_farmaci(self) -> None:
         try:
@@ -160,6 +189,59 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.tableFarmaci.setItem(row_idx, col_idx, cell)
 
         self.tableFarmaci.resizeColumnsToContents()
+
+    def _on_tab_changed(self, index: int) -> None:
+        if 0 <= index < self.stackedBottoni.count():
+            self.stackedBottoni.setCurrentIndex(index)
+
+    def refresh_analisi(self) -> None:
+        if self._analisi_service is None:
+            return
+        try:
+            rows = self._analisi_service.list_analisi(
+                titolare=self._filtro_titolare,
+                only_pending=self._solo_attesa,
+            )
+        except Exception as exc:
+            logger.exception("Errore durante il caricamento delle analisi")
+            QtWidgets.QMessageBox.critical(
+                self,
+                "Errore database",
+                f"Impossibile leggere le analisi dal database:\n{exc}",
+            )
+            return
+
+        self._analisi_by_id = {a.id: a for a in rows if a.id is not None}
+        self.tableAnalisi.setRowCount(len(rows))
+        for row_idx, item in enumerate(rows):
+            values = [
+                item.titolare,
+                item.prescrizione,
+                item.esame,
+                item.zona,
+                item.specifico,
+                _fmt_date(item.data_prescrizione),
+                _fmt_datetime(item.data_appuntamento),
+                item.esito,
+            ]
+            for col_idx, text in enumerate(values):
+                cell = QtWidgets.QTableWidgetItem(text)
+                if col_idx == 0 and item.id is not None:
+                    cell.setData(QtCore.Qt.ItemDataRole.UserRole, item.id)
+                self.tableAnalisi.setItem(row_idx, col_idx, cell)
+        self.tableAnalisi.resizeColumnsToContents()
+
+    def _selected_analisi(self) -> AnalisiDTO | None:
+        row = self.tableAnalisi.currentRow()
+        if row < 0:
+            return None
+        item = self.tableAnalisi.item(row, 0)
+        if item is None:
+            return None
+        analisi_id = item.data(QtCore.Qt.ItemDataRole.UserRole)
+        if analisi_id is None:
+            return None
+        return self._analisi_by_id.get(int(analisi_id))
 
     def _selected_ricetta(self) -> RicettaDTO | None:
         row = self.tableFarmaci.currentRow()
@@ -255,10 +337,15 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         self._filtro_titolare = None if scelta == "Tutti" else scelta
         self.refresh_farmaci()
+        self.refresh_analisi()
 
     def _on_mostra_storico_toggled(self, checked: bool) -> None:
         self._mostra_storico = checked
         self.refresh_farmaci()
+
+    def _on_analisi_solo_attesa_toggled(self, checked: bool) -> None:
+        self._solo_attesa = checked
+        self.refresh_analisi()
 
     def _on_inserisci_ricetta(self) -> None:
         try:
@@ -312,22 +399,25 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         self.refresh_farmaci()
 
+    def _open_pdf(self, raw_pdf: str, subfolder: str, empty_message: str) -> None:
+        cleaned = raw_pdf.strip()
+        if not cleaned:
+            QtWidgets.QMessageBox.information(self, "PDF non presente", empty_message)
+            return
+        candidate = Path(cleaned)
+        if not candidate.is_absolute():
+            candidate = self._config.pdf_dir / subfolder / cleaned
+        if not candidate.is_file():
+            QtWidgets.QMessageBox.warning(self, "File non trovato", f"File PDF non trovato:\n{candidate}")
+            return
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(candidate)))
+
     def _on_visualizza_ricetta(self) -> None:
         dto = self._selected_ricetta()
         if dto is None:
             QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga.")
             return
-        raw_pdf = dto.ricetta.strip()
-        if not raw_pdf:
-            QtWidgets.QMessageBox.information(self, "PDF non presente", "Nessun file ricetta associato a questa riga.")
-            return
-        candidate = Path(raw_pdf)
-        if not candidate.is_absolute():
-            candidate = self._config.pdf_dir / "prescrizioni" / raw_pdf
-        if not candidate.is_file():
-            QtWidgets.QMessageBox.warning(self, "File non trovato", f"File PDF non trovato:\n{candidate}")
-            return
-        QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(candidate)))
+        self._open_pdf(dto.ricetta, "prescrizioni", "Nessun file ricetta associato a questa riga.")
 
     def _on_modifica_record(self) -> None:
         dto = self._selected_ricetta()
@@ -347,3 +437,77 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_farmaci()
+
+    def _on_analisi_inserisci(self) -> None:
+        if self._analisi_service is None:
+            return
+        try:
+            dialog = InserisciAnalisiDialog(self._analisi_service, self._config, parent=self)
+        except FileNotFoundError as exc:
+            logger.exception("File .ui mancante")
+            QtWidgets.QMessageBox.critical(self, "Errore interfaccia", str(exc))
+            return
+        if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+            self.refresh_analisi()
+
+    def _on_analisi_prescrizione(self) -> None:
+        dto = self._selected_analisi()
+        if dto is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga.")
+            return
+        self._open_pdf(dto.prescrizione, "prescrizioni", "Nessun file prescrizione associato a questa analisi.")
+
+    def _on_analisi_esito(self) -> None:
+        dto = self._selected_analisi()
+        if dto is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga.")
+            return
+        self._open_pdf(dto.esito, "esiti", "Nessun file esito associato a questa analisi.")
+
+    def _on_analisi_aggiorna(self) -> None:
+        if self._analisi_service is None:
+            return
+        dto = self._selected_analisi()
+        if dto is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga da aggiornare.")
+            return
+        try:
+            dialog = InserisciAnalisiDialog(
+                self._analisi_service,
+                self._config,
+                analisi_to_edit=dto,
+                parent=self,
+            )
+        except FileNotFoundError as exc:
+            logger.exception("File .ui mancante")
+            QtWidgets.QMessageBox.critical(self, "Errore interfaccia", str(exc))
+            return
+        if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+            self.refresh_analisi()
+
+    def _on_analisi_elimina(self) -> None:
+        if self._analisi_service is None:
+            return
+        dto = self._selected_analisi()
+        if dto is None or dto.id is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga da eliminare.")
+            return
+        reply = QtWidgets.QMessageBox.question(
+            self,
+            "Conferma eliminazione",
+            "Vuoi eliminare definitivamente l'analisi selezionata?",
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+        )
+        if reply != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self._analisi_service.delete_analisi(dto.id)
+        except Exception as exc:
+            logger.exception("Errore eliminazione analisi")
+            QtWidgets.QMessageBox.warning(
+                self,
+                "Errore eliminazione",
+                f"Impossibile eliminare l'analisi:\n{exc}",
+            )
+            return
+        self.refresh_analisi()

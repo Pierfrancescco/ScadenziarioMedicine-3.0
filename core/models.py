@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 
 @dataclass(frozen=True)
@@ -32,4 +32,28 @@ class RicettaDTO:
     ritirato: bool = False
     ricetta: str = ""
     ultima_notifica_inviata: date | None = None
+    id: int | None = None
+
+
+@dataclass(frozen=True)
+class ZonaDTO:
+    """Rappresenta una coppia Macro-Area / Distretto Specifico."""
+
+    macro_area: str
+    distretto_specifico: str
+    id: int | None = None
+
+
+@dataclass(frozen=True)
+class AnalisiDTO:
+    """Rappresenta una richiesta/referto di analisi medica."""
+
+    titolare: str
+    prescrizione: str
+    esame: str
+    zona: str
+    specifico: str
+    data_prescrizione: date | None
+    data_appuntamento: datetime | None
+    esito: str = ""
     id: int | None = None
