@@ -222,7 +222,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 item.specifico,
                 _fmt_date(item.data_prescrizione),
                 _fmt_datetime(item.data_appuntamento),
-                item.esito,
+                item.esito if item.esito else ("ANNULLATA" if item.annullata else ""),
             ]
             for col_idx, text in enumerate(values):
                 cell = QtWidgets.QTableWidgetItem(text)

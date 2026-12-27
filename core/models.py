@@ -56,4 +56,6 @@ class AnalisiDTO:
     data_prescrizione: date | None
     data_appuntamento: datetime | None
     esito: str = ""
+    annullata: bool = False
+    notifiche_inviate: str = ""
     id: int | None = None

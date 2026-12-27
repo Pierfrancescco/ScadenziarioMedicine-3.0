@@ -146,11 +146,37 @@ QPushButton#buttonInserisci:pressed {
       </widget>
      </item>
      <item row="1" column="1">
-      <widget class="QComboBox" name="comboBoxEsami">
-       <property name="toolTip">
-        <string>Seleziona il tipo di esame</string>
+      <layout class="QHBoxLayout" name="esameLayout">
+       <property name="spacing">
+        <number>6</number>
        </property>
-      </widget>
+       <item>
+        <widget class="QComboBox" name="comboBoxEsami">
+         <property name="toolTip">
+          <string>Seleziona il tipo di esame</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonAddEsame">
+         <property name="maximumSize">
+          <size>
+           <width>38</width>
+           <height>34</height>
+          </size>
+         </property>
+         <property name="cursor">
+          <cursorShape>PointingHandCursor</cursorShape>
+         </property>
+         <property name="toolTip">
+          <string>Aggiungi o aggiorna una tipologia di esame</string>
+         </property>
+         <property name="text">
+          <string>+</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
      </item>
      <item row="2" column="0">
       <widget class="QLabel" name="labelZona">
@@ -160,11 +186,37 @@ QPushButton#buttonInserisci:pressed {
       </widget>
      </item>
      <item row="2" column="1">
-      <widget class="QComboBox" name="comboBoxZone">
-       <property name="toolTip">
-        <string>Seleziona l'apparato o la macro-area anatomica</string>
+      <layout class="QHBoxLayout" name="zonaLayout">
+       <property name="spacing">
+        <number>6</number>
        </property>
-      </widget>
+       <item>
+        <widget class="QComboBox" name="comboBoxZone">
+         <property name="toolTip">
+          <string>Seleziona l'apparato o la macro-area anatomica</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonAddZona">
+         <property name="maximumSize">
+          <size>
+           <width>38</width>
+           <height>34</height>
+          </size>
+         </property>
+         <property name="cursor">
+          <cursorShape>PointingHandCursor</cursorShape>
+         </property>
+         <property name="toolTip">
+          <string>Aggiungi o aggiorna una Zona / Apparato</string>
+         </property>
+         <property name="text">
+          <string>+</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
      </item>
      <item row="3" column="0">
       <widget class="QLabel" name="labelSpecifico">
@@ -174,11 +226,37 @@ QPushButton#buttonInserisci:pressed {
       </widget>
      </item>
      <item row="3" column="1">
-      <widget class="QComboBox" name="comboBoxSpecifico">
-       <property name="toolTip">
-        <string>Seleziona o specifica il distretto dell'esame</string>
+      <layout class="QHBoxLayout" name="specificoLayout">
+       <property name="spacing">
+        <number>6</number>
        </property>
-      </widget>
+       <item>
+        <widget class="QComboBox" name="comboBoxSpecifico">
+         <property name="toolTip">
+          <string>Seleziona o specifica il distretto dell'esame</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonAddSpecifico">
+         <property name="maximumSize">
+          <size>
+           <width>38</width>
+           <height>34</height>
+          </size>
+         </property>
+         <property name="cursor">
+          <cursorShape>PointingHandCursor</cursorShape>
+         </property>
+         <property name="toolTip">
+          <string>Aggiungi o aggiorna un Distretto Specifico per la zona selezionata</string>
+         </property>
+         <property name="text">
+          <string>+</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
      </item>
      <item row="4" column="0">
       <widget class="QLabel" name="labelDataPrescrizione">
@@ -298,6 +376,23 @@ QPushButton#buttonInserisci:pressed {
         </widget>
        </item>
       </layout>
+     </item>
+     <item row="8" column="0">
+      <widget class="QLabel" name="labelStato">
+       <property name="text">
+        <string>Stato</string>
+       </property>
+      </widget>
+     </item>
+     <item row="8" column="1">
+      <widget class="QCheckBox" name="checkBoxAnnullata">
+       <property name="toolTip">
+        <string>Seleziona se l'esame o la visita è stata annullata</string>
+       </property>
+       <property name="text">
+        <string>Analisi / visita annullata</string>
+       </property>
+      </widget>
      </item>
     </layout>
    </item>

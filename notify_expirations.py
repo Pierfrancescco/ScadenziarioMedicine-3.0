@@ -10,9 +10,11 @@ import sys
 from email.message import EmailMessage
 from pathlib import Path
 
+from core.analisi_notifications import AnalisiNotificationService
 from core.config import load_config
 from core.ignore_list import load_ignored_farmaci
 from core.notifications import NotificationService, SmtpSettings, load_smtp_settings
+from storage.analisi_repository import PeeweeAnalisiRepository
 from storage.database import db, init_database
 from storage.repository import PeeweeFarmaciRepository
 
@@ -80,10 +82,8 @@ def main() -> int:
         recipient = args.to or repo.get_notification_recipient(default=smtp_cfg.recipient)
         ignored = load_ignored_farmaci(cfg.csv_dir / "farmaci-ignore.csv")
 
-        service = NotificationService(
-            repository=repo,
-            sender=GmailSmtpSender(smtp_cfg),
-        )
+        sender = GmailSmtpSender(smtp_cfg)
+        service = NotificationService(repository=repo, sender=sender)
         due, subject, body = service.notify_due_ricette(
             recipient=recipient,
             days_before=days_before,
@@ -91,14 +91,28 @@ def main() -> int:
             ignored_names=ignored,
         )
         if not due:
-            logger.info("Nessuna ricetta in scadenza da notificare (preavviso=%d giorni).", days_before)
-            return 0
-
-        if args.dry_run:
-            logger.info("[DRY-RUN] Destinatario: %s | Oggetto: %s", recipient or "<non impostato>", subject)
+            logger.info("Nessuna ricetta Farmaci in scadenza da notificare (preavviso=%d giorni).", days_before)
+        elif args.dry_run:
+            logger.info("[DRY-RUN Farmaci] Destinatario: %s | Oggetto: %s", recipient or "<non impostato>", subject)
             print(body)
         else:
-            logger.info("Email inviata a %s per %d ricette.", recipient, len(due))
+            logger.info("Email Farmaci inviata a %s per %d ricette.", recipient, len(due))
+
+        analisi_service = AnalisiNotificationService(
+            repository=PeeweeAnalisiRepository(),
+            sender=sender,
+        )
+        due_an, subj_an, body_an = analisi_service.notify_due_analisi(
+            recipient=recipient,
+            dry_run=args.dry_run,
+        )
+        if not due_an:
+            logger.info("Nessuna notifica Analisi/Visite da inviare.")
+        elif args.dry_run:
+            logger.info("[DRY-RUN Analisi] Destinatario: %s | Oggetto: %s", recipient or "<non impostato>", subj_an)
+            print(body_an)
+        else:
+            logger.info("Email Analisi inviata a %s per %d notifiche.", recipient, len(due_an))
         return 0
     except (smtplib.SMTPException, OSError, RuntimeError, ValueError) as exc:
         logger.exception("Errore durante l'invio delle notifiche: %s", exc)

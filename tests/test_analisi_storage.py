@@ -105,6 +105,32 @@ class AnalisiStorageTests(unittest.TestCase):
         self.assertEqual(parse_datetime_flexible("15/01/2027"), datetime(2027, 1, 15, 0, 0))
         self.assertIsNone(parse_datetime_flexible(""))
 
+    def test_add_or_replace_similar_entries(self) -> None:
+        # 1. Esame simile -> sostituisce il vecchio
+        saved1, rep1 = self.service.add_or_replace_esame("Esame Audiometrico")
+        self.assertEqual((saved1, rep1), ("Esame Audiometrico", None))
+        saved2, rep2 = self.service.add_or_replace_esame("Audiometria")
+        self.assertEqual(saved2, "Audiometria")
+        self.assertEqual(rep2, "Esame Audiometrico")
+        self.assertIn("Audiometria", self.service.list_esami())
+        self.assertNotIn("Esame Audiometrico", self.service.list_esami())
+
+        # 2. Esame completamente diverso -> inserisce nuovo
+        saved3, rep3 = self.service.add_or_replace_esame("Spirometria")
+        self.assertEqual((saved3, rep3), ("Spirometria", None))
+
+        # 3. Macro-area simile -> sostituisce
+        z1, rz1 = self.service.add_or_replace_macro_area("Apparato Cardiovascolare")
+        self.assertIsNone(rz1)
+        z2, rz2 = self.service.add_or_replace_macro_area("Cardiovascolare")
+        self.assertEqual((z2, rz2), ("Cardiovascolare", "Apparato Cardiovascolare"))
+
+        # 4. Distretto simile -> sostituisce
+        d1, rd1 = self.service.add_or_replace_distretto("Cardiovascolare", "Cuore e Pericardio")
+        self.assertIsNone(rd1)
+        d2, rd2 = self.service.add_or_replace_distretto("Cardiovascolare", "Cuore")
+        self.assertEqual((d2, rd2), ("Cuore", "Cuore e Pericardio"))
+
 
 if __name__ == "__main__":
     unittest.main()

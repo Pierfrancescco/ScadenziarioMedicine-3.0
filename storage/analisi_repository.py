@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from peewee import JOIN
 
+from core.analisi_notifications import format_sent_tags, parse_sent_tags
 from core.models import AnalisiDTO, ZonaDTO
 from storage.database import db
 from storage.models import Analisi, Esame, Titolare, Zona
@@ -51,6 +52,8 @@ def _analisi_to_dto(row: Analisi) -> AnalisiDTO:
         data_prescrizione=row.data_prescrizione,
         data_appuntamento=row.data_appuntamento,
         esito=row.esito,
+        annullata=bool(row.annullata),
+        notifiche_inviate=row.notifiche_inviate or "",
     )
 
 
@@ -69,6 +72,72 @@ class PeeweeAnalisiRepository:
             ZonaDTO(id=z.id, macro_area=z.macro_area, distretto_specifico=z.distretto_specifico)
             for z in query
         ]
+
+    def add_esame(self, categoria: str) -> str:
+        with db.atomic():
+            obj, _ = Esame.get_or_create(categoria=categoria.strip())
+            return obj.categoria
+
+    def rename_esame(self, old_categoria: str, new_categoria: str) -> str:
+        clean_new = new_categoria.strip()
+        with db.atomic():
+            old_row = Esame.get_or_none(Esame.categoria == old_categoria)
+            if old_row is None:
+                obj, _ = Esame.get_or_create(categoria=clean_new)
+                return obj.categoria
+            existing_new = Esame.get_or_none(Esame.categoria == clean_new)
+            if existing_new is not None and existing_new.id != old_row.id:
+                Analisi.update(esame=existing_new).where(Analisi.esame == old_row).execute()
+                old_row.delete_instance()
+                return existing_new.categoria
+            old_row.categoria = clean_new
+            old_row.save()
+            return old_row.categoria
+
+    def add_zona(self, macro_area: str, distretto_specifico: str = "") -> ZonaDTO:
+        with db.atomic():
+            obj, _ = Zona.get_or_create(
+                macro_area=macro_area.strip(),
+                distretto_specifico=distretto_specifico.strip(),
+            )
+            return ZonaDTO(id=obj.id, macro_area=obj.macro_area, distretto_specifico=obj.distretto_specifico)
+
+    def rename_macro_area(self, old_macro: str, new_macro: str) -> str:
+        clean_new = new_macro.strip()
+        with db.atomic():
+            for row in list(Zona.select().where(Zona.macro_area == old_macro)):
+                existing_target = Zona.get_or_none(
+                    (Zona.macro_area == clean_new) & (Zona.distretto_specifico == row.distretto_specifico)
+                )
+                if existing_target is not None and existing_target.id != row.id:
+                    Analisi.update(zona=existing_target).where(Analisi.zona == row).execute()
+                    row.delete_instance()
+                else:
+                    row.macro_area = clean_new
+                    row.save()
+            return clean_new
+
+    def rename_distretto(self, macro_area: str, old_distretto: str, new_distretto: str) -> str:
+        clean_macro = macro_area.strip()
+        clean_new = new_distretto.strip()
+        with db.atomic():
+            old_row = Zona.get_or_none(
+                (Zona.macro_area == clean_macro) & (Zona.distretto_specifico == old_distretto)
+            )
+            if old_row is None:
+                Zona.get_or_create(macro_area=clean_macro, distretto_specifico=clean_new)
+                return clean_new
+            existing_target = Zona.get_or_none(
+                (Zona.macro_area == clean_macro) & (Zona.distretto_specifico == clean_new)
+            )
+            if existing_target is not None and existing_target.id != old_row.id:
+                Analisi.update(zona=existing_target, specifico=clean_new).where(Analisi.zona == old_row).execute()
+                old_row.delete_instance()
+                return clean_new
+            old_row.distretto_specifico = clean_new
+            old_row.save()
+            Analisi.update(specifico=clean_new).where(Analisi.zona == old_row).execute()
+            return clean_new
 
     def list_analisi(self, titolare: str | None = None) -> list[AnalisiDTO]:
         query = (
@@ -97,6 +166,8 @@ class PeeweeAnalisiRepository:
                 data_prescrizione=analisi.data_prescrizione,
                 data_appuntamento=analisi.data_appuntamento,
                 esito=analisi.esito.strip(),
+                annullata=analisi.annullata,
+                notifiche_inviate=analisi.notifiche_inviate.strip(),
             )
             return _analisi_to_dto(row)
 
@@ -107,6 +178,12 @@ class PeeweeAnalisiRepository:
             row = Analisi.get_or_none(Analisi.id == analisi.id)
             if row is None:
                 raise ValueError(f"Analisi con id={analisi.id} non trovata.")
+            tags = parse_sent_tags(row.notifiche_inviate or "")
+            if row.data_appuntamento != analisi.data_appuntamento:
+                tags -= {"conferma", "30g", "10g", "5g", "0g"}
+            if bool(row.annullata) and not analisi.annullata:
+                tags.discard("annullata")
+
             row.titolare = _get_or_create_titolare(analisi.titolare)
             row.prescrizione = analisi.prescrizione.strip()
             row.esame = _get_or_create_esame(analisi.esame)
@@ -115,6 +192,8 @@ class PeeweeAnalisiRepository:
             row.data_prescrizione = analisi.data_prescrizione
             row.data_appuntamento = analisi.data_appuntamento
             row.esito = analisi.esito.strip()
+            row.annullata = analisi.annullata
+            row.notifiche_inviate = format_sent_tags(tags)
             row.save()
             return _analisi_to_dto(row)
 
@@ -122,3 +201,12 @@ class PeeweeAnalisiRepository:
         with db.atomic():
             deleted = Analisi.delete().where(Analisi.id == analisi_id).execute()
             return deleted > 0
+
+    def mark_analisi_notified(self, analisi_id: int, tags: set[str]) -> bool:
+        with db.atomic():
+            updated = (
+                Analisi.update(notifiche_inviate=format_sent_tags(tags))
+                .where(Analisi.id == analisi_id)
+                .execute()
+            )
+            return updated > 0

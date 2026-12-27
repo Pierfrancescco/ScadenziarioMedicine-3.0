@@ -65,6 +65,9 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
     def _connect_signals(self) -> None:
         self.comboBoxZone.currentTextChanged.connect(self._reload_distretti)
         self.checkBoxAppuntamento.toggled.connect(self.dateTimeEditAppuntamento.setEnabled)
+        self.buttonAddEsame.clicked.connect(self._on_add_esame)
+        self.buttonAddZona.clicked.connect(self._on_add_zona)
+        self.buttonAddSpecifico.clicked.connect(self._on_add_specifico)
         self.buttonInserisciPrescrizione.clicked.connect(
             lambda: self._browse_pdf(self.lineEditPrescrizione, "prescrizioni")
         )
@@ -73,6 +76,99 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
         )
         self.buttonAnnulla.clicked.connect(self.reject)
         self.buttonInserisci.clicked.connect(self._on_submit)
+
+    def _on_add_esame(self) -> None:
+        text, ok = QtWidgets.QInputDialog.getText(
+            self,
+            "Nuovo Esame",
+            "Inserisci la denominazione dell'esame:",
+        )
+        if not ok or not text.strip():
+            return
+        try:
+            saved, replaced = self._service.add_or_replace_esame(text)
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(self, "Errore", str(exc))
+            return
+        self.comboBoxEsami.clear()
+        self.comboBoxEsami.addItems(self._service.list_esami())
+        self.comboBoxEsami.setCurrentText(saved)
+        if replaced is not None:
+            QtWidgets.QMessageBox.information(
+                self,
+                "Esame sostituito",
+                f"La voce esistente '{replaced}' è stata sostituita con '{saved}'.",
+            )
+        else:
+            QtWidgets.QMessageBox.information(
+                self,
+                "Esame inserito",
+                f"Nuovo esame '{saved}' inserito correttamente.",
+            )
+
+    def _on_add_zona(self) -> None:
+        text, ok = QtWidgets.QInputDialog.getText(
+            self,
+            "Nuova Zona / Apparato",
+            "Inserisci il nome della Zona / Apparato:",
+        )
+        if not ok or not text.strip():
+            return
+        try:
+            saved, replaced = self._service.add_or_replace_macro_area(text)
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(self, "Errore", str(exc))
+            return
+        self.comboBoxZone.blockSignals(True)
+        self.comboBoxZone.clear()
+        self.comboBoxZone.addItems(self._service.list_macro_aree())
+        self.comboBoxZone.setCurrentText(saved)
+        self.comboBoxZone.blockSignals(False)
+        self._reload_distretti(saved)
+        if replaced is not None:
+            QtWidgets.QMessageBox.information(
+                self,
+                "Zona sostituita",
+                f"La zona esistente '{replaced}' è stata sostituita con '{saved}'.",
+            )
+        else:
+            QtWidgets.QMessageBox.information(
+                self,
+                "Zona inserita",
+                f"Nuova zona '{saved}' inserita correttamente.",
+            )
+
+    def _on_add_specifico(self) -> None:
+        macro = self.comboBoxZone.currentText().strip()
+        if not macro:
+            QtWidgets.QMessageBox.warning(self, "Zona mancante", "Seleziona prima una Zona / Apparato.")
+            return
+        text, ok = QtWidgets.QInputDialog.getText(
+            self,
+            "Nuovo Distretto Specifico",
+            f"Inserisci il distretto specifico per '{macro}':",
+        )
+        if not ok or not text.strip():
+            return
+        try:
+            saved, replaced = self._service.add_or_replace_distretto(macro, text)
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(self, "Errore", str(exc))
+            return
+        self._reload_distretti(macro)
+        self.comboBoxSpecifico.setCurrentText(saved)
+        if replaced is not None:
+            QtWidgets.QMessageBox.information(
+                self,
+                "Distretto sostituito",
+                f"Il distretto esistente '{replaced}' è stato sostituito con '{saved}'.",
+            )
+        else:
+            QtWidgets.QMessageBox.information(
+                self,
+                "Distretto inserito",
+                f"Nuovo distretto '{saved}' inserito correttamente.",
+            )
 
     def _browse_pdf(self, target_edit: QtWidgets.QLineEdit, subfolder: str) -> None:
         candidate_dir = self._config.pdf_dir / subfolder
@@ -119,6 +215,7 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
 
         self.lineEditPrescrizione.setText(analisi.prescrizione)
         self.lineEditEsito.setText(analisi.esito)
+        self.checkBoxAnnullata.setChecked(analisi.annullata)
 
     def _on_submit(self) -> None:
         try:
@@ -154,6 +251,7 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
             data_prescrizione=data_prescr,
             data_appuntamento=data_app,
             esito=esito_pdf,
+            annullata=self.checkBoxAnnullata.isChecked(),
         )
         try:
             if self._analisi_to_edit is not None:

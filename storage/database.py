@@ -37,9 +37,15 @@ def init_database(db_path: Path | str) -> SqliteDatabase:
 
 def _ensure_schema_migrations() -> None:
     """Aggiunge colonne introdotte dopo la creazione iniziale senza perdere dati."""
-    columns = {row[1] for row in db.execute_sql("PRAGMA table_info(ricette);").fetchall()}
-    if "ultima_notifica_inviata" not in columns:
+    ricette_cols = {row[1] for row in db.execute_sql("PRAGMA table_info(ricette);").fetchall()}
+    if "ultima_notifica_inviata" not in ricette_cols:
         db.execute_sql("ALTER TABLE ricette ADD COLUMN ultima_notifica_inviata DATE;")
+
+    analisi_cols = {row[1] for row in db.execute_sql("PRAGMA table_info(analisi);").fetchall()}
+    if "annullata" not in analisi_cols:
+        db.execute_sql("ALTER TABLE analisi ADD COLUMN annullata INTEGER NOT NULL DEFAULT 0;")
+    if "notifiche_inviate" not in analisi_cols:
+        db.execute_sql("ALTER TABLE analisi ADD COLUMN notifiche_inviate VARCHAR(255) NOT NULL DEFAULT '';")
 
 
 def backup_database(db_path: Path, backup_dir: Path) -> Path | None:

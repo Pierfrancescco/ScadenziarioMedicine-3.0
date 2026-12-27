@@ -112,6 +112,8 @@ class Analisi(BaseModel):
     data_prescrizione = DateField(null=True)
     data_appuntamento = DateTimeField(null=True)
     esito = CharField(default="", max_length=512)
+    annullata = BooleanField(default=False)
+    notifiche_inviate = CharField(default="", max_length=255)
 
     class Meta:
         table_name = "analisi"

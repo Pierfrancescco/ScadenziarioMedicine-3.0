@@ -1,6 +1,6 @@
 param(
     [string]$TaskName = "ScadenziarioSaluteNotifiche",
-    [string]$Time = "08:30"
+    [string]$Time = "08:00"
 )
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
