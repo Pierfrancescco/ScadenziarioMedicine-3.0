@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -10,6 +11,8 @@ from typing import Protocol
 
 from core.models import RicettaDTO
 from core.services import FarmaciRepository
+
+logger = logging.getLogger(__name__)
 
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -32,13 +35,26 @@ def _parse_dotenv(env_path: Path) -> dict[str, str]:
     values: dict[str, str] = {}
     if not env_path.is_file():
         return values
-    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+    try:
+        raw_text = env_path.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        logger.warning("Impossibile leggere il file .env (%s): %s", env_path, exc)
+        return values
+    for raw_line in raw_text.splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, val = line.split("=", 1)
         values[key.strip()] = val.strip().strip('"').strip("'")
     return values
+
+
+def _safe_int(raw: str, default: int, name: str) -> int:
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        logger.warning("Valore non numerico per %s=%r nel file .env; uso default %d.", name, raw, default)
+        return default
 
 
 def load_smtp_settings(env_path: Path | None = None) -> SmtpSettings:
@@ -50,11 +66,11 @@ def load_smtp_settings(env_path: Path | None = None) -> SmtpSettings:
 
     return SmtpSettings(
         host=_get("SMTP_HOST", "smtp.gmail.com"),
-        port=int(_get("SMTP_PORT", "465")),
+        port=_safe_int(_get("SMTP_PORT", "465"), 465, "SMTP_PORT"),
         user=_get("SMTP_USER", ""),
         app_password=_get("SMTP_APP_PASSWORD", ""),
         recipient=_get("NOTIFY_TO", ""),
-        days_before=int(_get("NOTIFY_DAYS_BEFORE", "7")),
+        days_before=_safe_int(_get("NOTIFY_DAYS_BEFORE", "7"), 7, "NOTIFY_DAYS_BEFORE"),
     )
 
 
@@ -64,11 +80,18 @@ def save_smtp_credentials(
     app_password: str,
     recipient: str | None = None,
 ) -> None:
-    """Salva o aggiorna le credenziali SMTP nel file locale .env senza esporle nel DB."""
+    """Salva o aggiorna le credenziali SMTP nel file locale .env in modo atomico e sicuro."""
+    if any(ch in (user or "") for ch in ("\r", "\n")):
+        raise ValueError("L'indirizzo email mittente contiene caratteri non validi.")
+    if any(ch in (app_password or "") for ch in ("\r", "\n")):
+        raise ValueError("La password contiene caratteri non validi.")
+    if recipient is not None and any(ch in recipient for ch in ("\r", "\n")):
+        raise ValueError("L'indirizzo destinatario contiene caratteri non validi.")
+
     clean_user = user.strip()
-    clean_pwd = app_password.strip()
-    if not clean_user:
-        raise ValueError("L'indirizzo email mittente (SMTP_USER) è obbligatorio.")
+    clean_pwd = "".join(app_password.split())
+    if not clean_user or "@" not in clean_user:
+        raise ValueError("Inserisci un indirizzo email mittente (SMTP_USER) valido.")
     if not clean_pwd or len(clean_pwd) < MIN_SMTP_PASSWORD_LENGTH:
         raise ValueError(
             f"La password deve contenere almeno {MIN_SMTP_PASSWORD_LENGTH} caratteri."
@@ -84,7 +107,11 @@ def save_smtp_credentials(
         existing["NOTIFY_TO"] = recipient.strip()
 
     lines = [f"{k}={v}" for k, v in existing.items()]
-    env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    content = "\n".join(lines) + "\n"
+    env_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = env_path.with_name(f"{env_path.name}.tmp")
+    tmp_path.write_text(content, encoding="utf-8")
+    os.replace(tmp_path, env_path)
 
 
 def select_due_ricette(

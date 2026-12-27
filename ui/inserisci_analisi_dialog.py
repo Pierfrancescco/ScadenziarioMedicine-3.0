@@ -10,7 +10,7 @@ from core.analisi_services import AnalisiService
 from core.attachments import archive_pdf
 from core.config import AppConfig
 from core.models import AnalisiDTO
-from ui.ui_loader import load_ui_safe
+from ui.ui_loader import browse_pdf_file, load_ui_safe
 
 
 class InserisciAnalisiDialog(QtWidgets.QDialog):
@@ -171,16 +171,12 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
             )
 
     def _browse_pdf(self, target_edit: QtWidgets.QLineEdit, subfolder: str) -> None:
-        candidate_dir = self._config.pdf_dir / subfolder
-        start_dir = str(candidate_dir if candidate_dir.exists() else self._config.base_dir)
-        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        browse_pdf_file(
             self,
+            target_edit,
+            self._config.pdf_dir / subfolder,
             f"Seleziona PDF ({subfolder})",
-            start_dir,
-            "Documenti PDF (*.pdf);;Tutti i file (*.*)",
         )
-        if file_path:
-            target_edit.setText(file_path)
 
     def _populate_for_edit(self, analisi: AnalisiDTO) -> None:
         self.setWindowTitle("Modifica Richiesta Analisi")

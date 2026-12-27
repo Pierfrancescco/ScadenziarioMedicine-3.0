@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date
-from pathlib import Path
 
 from PyQt6 import QtCore, QtWidgets
 
@@ -14,7 +14,9 @@ from core.models import FarmacoDTO, RicettaDTO
 from core.services import FarmaciService
 from ui.elenco_farmaci_dialog import ElencoFarmaciDialog
 from ui.nuovo_farmaco_dialog import NuovoFarmacoDialog
-from ui.ui_loader import load_ui_safe
+from ui.ui_loader import browse_pdf_file, load_ui_safe
+
+logger = logging.getLogger(__name__)
 
 
 class InserisciRicettaDialog(QtWidgets.QDialog):
@@ -109,15 +111,12 @@ class InserisciRicettaDialog(QtWidgets.QDialog):
         self.dateEditProssimaRicetta.setDate(qdate.addDays(30))
 
     def _browse_pdf(self) -> None:
-        start_dir = str(self._config.pdf_dir if self._config.pdf_dir.exists() else self._config.base_dir)
-        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+        browse_pdf_file(
             self,
+            self.lineEditPercorsoRicetta,
+            self._config.pdf_dir / "prescrizioni",
             "Seleziona prescrizione PDF",
-            start_dir,
-            "Documenti PDF (*.pdf);;Tutti i file (*.*)",
         )
-        if file_path:
-            self.lineEditPercorsoRicetta.setText(file_path)
 
     def _selected_farmaco_name(self) -> str:
         raw = self.comboBoxNome.currentText().strip()
@@ -125,14 +124,24 @@ class InserisciRicettaDialog(QtWidgets.QDialog):
         return farmaco.nome if farmaco is not None else raw
 
     def _on_nuovo_farmaco(self) -> None:
-        dialog = NuovoFarmacoDialog(self._service, self._config, parent=self)
+        try:
+            dialog = NuovoFarmacoDialog(self._service, self._config, parent=self)
+        except FileNotFoundError as exc:
+            logger.exception("File .ui mancante")
+            QtWidgets.QMessageBox.critical(self, "Errore interfaccia", str(exc))
+            return
         dialog.exec()
         if dialog.list_modified or dialog.saved_farmaco is not None:
             self._reload_tipologie()
             self._reload_farmaci(select_farmaco=dialog.saved_farmaco)
 
     def _on_modifica_farmaco(self) -> None:
-        dialog = ElencoFarmaciDialog(self._service, self._config, parent=self)
+        try:
+            dialog = ElencoFarmaciDialog(self._service, self._config, parent=self)
+        except FileNotFoundError as exc:
+            logger.exception("File .ui mancante")
+            QtWidgets.QMessageBox.critical(self, "Errore interfaccia", str(exc))
+            return
         dialog.exec()
         if dialog.changed:
             self._reload_tipologie()

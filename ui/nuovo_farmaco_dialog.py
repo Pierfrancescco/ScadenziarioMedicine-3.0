@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from PyQt6 import QtWidgets
 
 from core.config import AppConfig
@@ -9,6 +11,8 @@ from core.models import FarmacoDTO
 from core.services import FarmaciService
 from ui.elenco_farmaci_dialog import ElencoFarmaciDialog
 from ui.ui_loader import load_ui_safe
+
+logger = logging.getLogger(__name__)
 
 
 class NuovoFarmacoDialog(QtWidgets.QDialog):
@@ -53,11 +57,20 @@ class NuovoFarmacoDialog(QtWidgets.QDialog):
         except ValueError as exc:
             QtWidgets.QMessageBox.warning(self, "Dati non validi", str(exc))
             return
+        except Exception as exc:
+            logger.exception("Errore salvataggio nuovo farmaco")
+            QtWidgets.QMessageBox.critical(self, "Errore database", f"Impossibile salvare il farmaco:\n{exc}")
+            return
         self.list_modified = True
         self.accept()
 
     def _on_elenco(self) -> None:
-        dialog = ElencoFarmaciDialog(self._service, self._config, parent=self)
+        try:
+            dialog = ElencoFarmaciDialog(self._service, self._config, parent=self)
+        except FileNotFoundError as exc:
+            logger.exception("File .ui mancante")
+            QtWidgets.QMessageBox.critical(self, "Errore interfaccia", str(exc))
+            return
         dialog.exec()
         if dialog.changed:
             self.list_modified = True

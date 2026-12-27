@@ -438,7 +438,12 @@ class MainWindow(QtWidgets.QMainWindow):
         if not candidate.is_file():
             QtWidgets.QMessageBox.warning(self, "File non trovato", f"File PDF non trovato:\n{candidate}")
             return
-        QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(candidate)))
+        if not QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(candidate))):
+            QtWidgets.QMessageBox.warning(
+                self,
+                "Impossibile aprire il PDF",
+                f"Nessuna applicazione predefinita trovata per aprire:\n{candidate}",
+            )
 
     def _on_visualizza_ricetta(self) -> None:
         dto = self._selected_ricetta()

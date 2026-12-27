@@ -5,7 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from core.analisi_notifications import format_appuntamento_it, parse_sent_tags
+from core.analisi_notifications import (
+    format_appuntamento_it,
+    parse_sent_tags,
+    select_appointment_reminder_stage,
+)
 from core.models import VisitaDTO
 from core.notifications import EmailSender
 from core.visite_services import VisiteRepository
@@ -77,36 +81,14 @@ def collect_due_visite_notifications(
                 )
             )
 
-        if delta == 0 and "0g" not in sent:
+        stage = select_appointment_reminder_stage(delta, sent)
+        if stage is not None:
+            tag, prefix = stage
             items.append(
                 VisitaNotificationItem(
                     visita=item,
-                    tag="0g",
-                    messaggio=f"OGGI (promemoria ore 08:00): {item.titolare} - Visita {item.specialita}{dove} il {when_str}",
-                )
-            )
-        elif 1 <= delta <= 5 and "5g" not in sent:
-            items.append(
-                VisitaNotificationItem(
-                    visita=item,
-                    tag="5g",
-                    messaggio=f"TRA {delta} GIORNI (avviso 5g): {item.titolare} - Visita {item.specialita}{dove} il {when_str}",
-                )
-            )
-        elif 6 <= delta <= 10 and "10g" not in sent:
-            items.append(
-                VisitaNotificationItem(
-                    visita=item,
-                    tag="10g",
-                    messaggio=f"TRA {delta} GIORNI (avviso 10g): {item.titolare} - Visita {item.specialita}{dove} il {when_str}",
-                )
-            )
-        elif 11 <= delta <= 30 and "30g" not in sent:
-            items.append(
-                VisitaNotificationItem(
-                    visita=item,
-                    tag="30g",
-                    messaggio=f"TRA {delta} GIORNI (avviso 1 mese): {item.titolare} - Visita {item.specialita}{dove} il {when_str}",
+                    tag=tag,
+                    messaggio=f"{prefix}: {item.titolare} - Visita {item.specialita}{dove} il {when_str}",
                 )
             )
 

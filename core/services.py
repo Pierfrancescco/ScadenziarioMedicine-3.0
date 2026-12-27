@@ -14,6 +14,8 @@ def parse_date_flexible(raw_value: str | date | None) -> date | None:
     """Converte stringhe data comuni (ISO o italiane) in ``date``, oppure None se vuote."""
     if raw_value is None:
         return None
+    if isinstance(raw_value, datetime):
+        return raw_value.date()
     if isinstance(raw_value, date):
         return raw_value
     text = raw_value.strip()

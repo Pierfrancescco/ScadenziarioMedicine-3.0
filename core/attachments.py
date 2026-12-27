@@ -30,8 +30,8 @@ def archive_pdf(raw_path: str, target_dir: Path) -> str:
     target_resolved = target_dir.resolve()
     source = Path(text)
     if not source.is_absolute():
-        candidate = target_resolved / source
-        if candidate.is_file():
+        candidate = (target_resolved / source).resolve()
+        if candidate.parent == target_resolved and candidate.is_file():
             return candidate.name
 
     if not source.is_file():

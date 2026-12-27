@@ -52,6 +52,22 @@ def format_appuntamento_it(dt: datetime) -> str:
     return f"{dt.day} {mese} {dt.year} alle ore {dt.strftime('%H:%M')}"
 
 
+def select_appointment_reminder_stage(
+    delta: int,
+    sent: set[str],
+) -> tuple[str, str] | None:
+    """Restituisce ``(tag, prefisso_messaggio)`` per la soglia di promemoria dovuta, oppure None."""
+    if delta == 0 and "0g" not in sent:
+        return "0g", "OGGI (promemoria ore 08:00)"
+    if 1 <= delta <= 5 and "5g" not in sent:
+        return "5g", f"TRA {delta} GIORNI (avviso 5g)"
+    if 6 <= delta <= 10 and "10g" not in sent:
+        return "10g", f"TRA {delta} GIORNI (avviso 10g)"
+    if 11 <= delta <= 30 and "30g" not in sent:
+        return "30g", f"TRA {delta} GIORNI (avviso 1 mese)"
+    return None
+
+
 def collect_due_analisi_notifications(
     analisi_list: list[AnalisiDTO],
     today: date,
@@ -113,36 +129,14 @@ def collect_due_analisi_notifications(
                 )
             )
 
-        if delta == 0 and "0g" not in sent:
+        stage = select_appointment_reminder_stage(delta, sent)
+        if stage is not None:
+            tag, prefix = stage
             items.append(
                 AnalisiNotificationItem(
                     analisi=item,
-                    tag="0g",
-                    messaggio=f"OGGI (promemoria ore 08:00): {item.titolare} - {item.esame}{spec} il {when_str}",
-                )
-            )
-        elif 1 <= delta <= 5 and "5g" not in sent:
-            items.append(
-                AnalisiNotificationItem(
-                    analisi=item,
-                    tag="5g",
-                    messaggio=f"TRA {delta} GIORNI (avviso 5g): {item.titolare} - {item.esame}{spec} il {when_str}",
-                )
-            )
-        elif 6 <= delta <= 10 and "10g" not in sent:
-            items.append(
-                AnalisiNotificationItem(
-                    analisi=item,
-                    tag="10g",
-                    messaggio=f"TRA {delta} GIORNI (avviso 10g): {item.titolare} - {item.esame}{spec} il {when_str}",
-                )
-            )
-        elif 11 <= delta <= 30 and "30g" not in sent:
-            items.append(
-                AnalisiNotificationItem(
-                    analisi=item,
-                    tag="30g",
-                    messaggio=f"TRA {delta} GIORNI (avviso 1 mese): {item.titolare} - {item.esame}{spec} il {when_str}",
+                    tag=tag,
+                    messaggio=f"{prefix}: {item.titolare} - {item.esame}{spec} il {when_str}",
                 )
             )
 

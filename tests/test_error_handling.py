@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import sqlite3
 import tempfile
 import unittest
+from datetime import date, datetime
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -12,8 +14,10 @@ from PyQt6 import QtWidgets
 
 from core.attachments import archive_pdf
 from core.config import load_config
+from core.ignore_list import load_ignored_farmaci, save_ignored_farmaci
 from core.notifications import load_smtp_settings, save_smtp_credentials
-from storage.database import db, init_database
+from core.services import parse_date_flexible
+from storage.database import backup_database, db, init_database
 from storage.repository import PeeweeFarmaciRepository
 from ui.ui_loader import load_ui_safe
 
@@ -86,7 +90,7 @@ class ErrorHandlingAndAttachmentsTests(unittest.TestCase):
         )
         loaded = load_smtp_settings(env_file)
         self.assertEqual(loaded.user, "mittente@gmail.com")
-        self.assertEqual(loaded.app_password, "abcd efgh ijkl mnop")
+        self.assertEqual(loaded.app_password, "abcdefghijklmnop")
         self.assertEqual(loaded.recipient, "dest@example.com")
 
         with self.assertRaises(ValueError):
@@ -95,6 +99,63 @@ class ErrorHandlingAndAttachmentsTests(unittest.TestCase):
                 user="mittente@gmail.com",
                 app_password="short",
             )
+        with self.assertRaises(ValueError):
+            save_smtp_credentials(
+                env_path=env_file,
+                user="non-una-email",
+                app_password="abcdefghijklmnop",
+            )
+        with self.assertRaises(ValueError):
+            save_smtp_credentials(
+                env_path=env_file,
+                user="mittente@gmail.com\nINJECTED=1",
+                app_password="abcdefghijklmnop",
+            )
+
+    def test_malformed_dotenv_falls_back_safely(self) -> None:
+        env_file = self.tmp_dir / ".env"
+        env_file.write_text("SMTP_PORT=abc\nNOTIFY_DAYS_BEFORE=xyz\nSMTP_USER=test@gmail.com\n", encoding="utf-8")
+        loaded = load_smtp_settings(env_file)
+        self.assertEqual(loaded.port, 465)
+        self.assertEqual(loaded.days_before, 7)
+        self.assertEqual(loaded.user, "test@gmail.com")
+
+    def test_wal_safe_backup_and_edge_cases(self) -> None:
+        db_file = self.tmp_dir / "wal_test.db"
+        init_database(db_file)
+        repo = PeeweeFarmaciRepository()
+        repo.set_notification_recipient("wal@example.com")
+
+        backup_file = backup_database(db_file, self.tmp_dir / "backups")
+        self.assertIsNotNone(backup_file)
+        assert backup_file is not None
+        conn = sqlite3.connect(str(backup_file))
+        try:
+            row = conn.execute(
+                "SELECT value FROM app_settings WHERE key = ?",
+                ("notification_recipient",),
+            ).fetchone()
+        finally:
+            conn.close()
+        self.assertEqual(row, ("wal@example.com",))
+
+        # archive_pdf non deve accettare path traversal relativo fuori target_dir
+        target_dir = self.tmp_dir / "pdf" / "prescrizioni"
+        target_dir.mkdir(parents=True)
+        outside = self.tmp_dir / "pdf" / "esterno.pdf"
+        outside.write_bytes(b"%PDF-1.4")
+        with self.assertRaises(ValueError):
+            archive_pdf("../esterno.pdf", target_dir)
+
+        # farmaci-ignore.csv con virgola nel nome
+        ignore_csv = self.tmp_dir / "farmaci-ignore.csv"
+        save_ignored_farmaci(ignore_csv, {"ASPIRINA, 100MG", "CARDURA"})
+        self.assertEqual(load_ignored_farmaci(ignore_csv), {"ASPIRINA, 100MG", "CARDURA"})
+
+        # parse_date_flexible(datetime) restituisce date puro
+        parsed = parse_date_flexible(datetime(2026, 5, 10, 14, 30))
+        self.assertEqual(parsed, date(2026, 5, 10))
+        self.assertIs(type(parsed), date)
 
 
 if __name__ == "__main__":

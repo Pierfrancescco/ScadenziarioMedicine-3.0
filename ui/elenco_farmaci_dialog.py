@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from PyQt6 import QtCore, QtWidgets
 
 from core.config import AppConfig
@@ -9,6 +11,8 @@ from core.ignore_list import load_ignored_farmaci, toggle_ignored_farmaco
 from core.models import FarmacoDTO
 from core.services import FarmaciService
 from ui.ui_loader import load_ui_safe
+
+logger = logging.getLogger(__name__)
 
 
 class ElencoFarmaciDialog(QtWidgets.QDialog):
@@ -48,8 +52,17 @@ class ElencoFarmaciDialog(QtWidgets.QDialog):
         self.buttonEsci.clicked.connect(self.accept)
 
     def refresh_table(self) -> None:
-        farmaci = self._service.list_farmaci()
-        ignored = load_ignored_farmaci(self._config.csv_dir / "farmaci-ignore.csv")
+        try:
+            farmaci = self._service.list_farmaci()
+            ignored = load_ignored_farmaci(self._config.csv_dir / "farmaci-ignore.csv")
+        except Exception as exc:
+            logger.exception("Errore durante il caricamento dell'elenco farmaci")
+            QtWidgets.QMessageBox.critical(
+                self,
+                "Errore database",
+                f"Impossibile leggere l'elenco farmaci:\n{exc}",
+            )
+            return
         self.tableWidgetElencoFarmaci.setRowCount(len(farmaci))
         for row_idx, item in enumerate(farmaci):
             stato = "Sospeso" if item.nome.strip().upper() in ignored else "Attivo"
@@ -115,6 +128,11 @@ class ElencoFarmaciDialog(QtWidgets.QDialog):
             QtWidgets.QMessageBox.warning(self, "Errore modifica", str(exc))
             self.refresh_table()
             return
+        except Exception as exc:
+            logger.exception("Errore aggiornamento farmaco")
+            QtWidgets.QMessageBox.critical(self, "Errore database", f"Impossibile aggiornare il farmaco:\n{exc}")
+            self.refresh_table()
+            return
         self.changed = True
         self.refresh_table()
         QtWidgets.QMessageBox.information(self, "Salvato", "Farmaco aggiornato correttamente.")
@@ -138,6 +156,10 @@ class ElencoFarmaciDialog(QtWidgets.QDialog):
             self._service.delete_farmaco(farmaco_id)
         except ValueError as exc:
             QtWidgets.QMessageBox.warning(self, "Impossibile eliminare", str(exc))
+            return
+        except Exception as exc:
+            logger.exception("Errore eliminazione farmaco")
+            QtWidgets.QMessageBox.critical(self, "Errore database", f"Impossibile eliminare il farmaco:\n{exc}")
             return
         self.changed = True
         self.refresh_table()

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import shutil
+import sqlite3
 from datetime import datetime
 from pathlib import Path
 
@@ -68,11 +68,19 @@ def _ensure_schema_migrations() -> None:
 
 
 def backup_database(db_path: Path, backup_dir: Path) -> Path | None:
-    """Crea una copia di backup timestampata del file SQLite prima di import/export."""
+    """Crea una copia di backup consistente (WAL-safe) del file SQLite tramite SQLite Backup API."""
     if not db_path.is_file():
         return None
     backup_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     dest = backup_dir / f"{db_path.stem}_{timestamp}{db_path.suffix}"
-    shutil.copy2(db_path, dest)
+    src_conn = sqlite3.connect(str(db_path))
+    try:
+        dst_conn = sqlite3.connect(str(dest))
+        try:
+            src_conn.backup(dst_conn)
+        finally:
+            dst_conn.close()
+    finally:
+        src_conn.close()
     return dest

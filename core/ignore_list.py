@@ -24,8 +24,11 @@ def save_ignored_farmaci(csv_path: Path, names: set[str]) -> None:
     """Salva l'elenco ordinato dei farmaci ignorati su CSV con intestazione 'nome'."""
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     sorted_names = sorted({n.strip().upper() for n in names if n.strip()})
-    lines = ["nome", *sorted_names]
-    csv_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with csv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, delimiter=",")
+        writer.writerow(["nome"])
+        for name in sorted_names:
+            writer.writerow([name])
 
 
 def toggle_ignored_farmaco(csv_path: Path, nome: str) -> bool:
