@@ -11,11 +11,13 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 from core.analisi_services import AnalisiService
 from core.config import AppConfig
 from core.ignore_list import load_ignored_farmaci
-from core.models import AnalisiDTO, RicettaDTO
+from core.models import AnalisiDTO, RicettaDTO, VisitaDTO
 from core.notifications import load_smtp_settings, save_smtp_credentials
 from core.services import FarmaciService
+from core.visite_services import VisiteService
 from ui.inserisci_analisi_dialog import InserisciAnalisiDialog
 from ui.inserisci_ricetta_dialog import InserisciRicettaDialog
+from ui.inserisci_visita_dialog import InserisciVisitaDialog
 from ui.ui_loader import load_ui_safe
 
 logger = logging.getLogger(__name__)
@@ -57,17 +59,21 @@ class MainWindow(QtWidgets.QMainWindow):
         service: FarmaciService,
         config: AppConfig,
         analisi_service: AnalisiService | None = None,
+        visite_service: VisiteService | None = None,
         parent: QtWidgets.QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._service = service
         self._analisi_service = analisi_service
+        self._visite_service = visite_service
         self._config = config
         self._filtro_titolare: str | None = None
         self._mostra_storico: bool = False
         self._solo_attesa: bool = False
+        self._visite_solo_attesa: bool = False
         self._ricette_by_id: dict[int, RicettaDTO] = {}
         self._analisi_by_id: dict[int, AnalisiDTO] = {}
+        self._visite_by_id: dict[int, VisitaDTO] = {}
 
         ui_path = self._config.base_dir / "ui" / "main.ui"
         load_ui_safe(ui_path, self)
@@ -79,6 +85,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._on_tab_changed(self.tabWidget.currentIndex())
         self.refresh_farmaci()
         self.refresh_analisi()
+        self.refresh_visite()
 
     def _load_images(self) -> None:
         """Carica icona e immagini da disco (PyQt6 non usa .qrc compilati)."""
@@ -95,7 +102,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.lblLogo.setStyleSheet(f"image: url({logo_path});")
 
     def _configure_tables(self) -> None:
-        for table in (self.tableFarmaci, self.tableAnalisi):
+        for table in (self.tableFarmaci, self.tableAnalisi, self.tableVisite):
             table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
             table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
             table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -144,6 +151,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.btnAnalisiAggiorna.clicked.connect(self._on_analisi_aggiorna)
         self.btnAnalisiElimina.clicked.connect(self._on_analisi_elimina)
         self.btnAnalisiEsci.clicked.connect(self.close)
+
+        # Pagina 2: Visite
+        self.btnVisiteUtente.clicked.connect(self._on_seleziona_utente)
+        self.btnVisiteSoloAttesa.toggled.connect(self._on_visite_solo_attesa_toggled)
+        self.btnVisiteInserisci.clicked.connect(self._on_visite_inserisci)
+        self.btnVisitePrescrizione.clicked.connect(self._on_visite_prescrizione)
+        self.btnVisiteReferto.clicked.connect(self._on_visite_referto)
+        self.btnVisiteAggiorna.clicked.connect(self._on_visite_aggiorna)
+        self.btnVisiteElimina.clicked.connect(self._on_visite_elimina)
+        self.btnVisiteEsci.clicked.connect(self.close)
 
     def refresh_farmaci(self) -> None:
         try:
@@ -338,6 +355,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._filtro_titolare = None if scelta == "Tutti" else scelta
         self.refresh_farmaci()
         self.refresh_analisi()
+        self.refresh_visite()
 
     def _on_mostra_storico_toggled(self, checked: bool) -> None:
         self._mostra_storico = checked
@@ -511,3 +529,130 @@ class MainWindow(QtWidgets.QMainWindow):
             )
             return
         self.refresh_analisi()
+
+    def refresh_visite(self) -> None:
+        if self._visite_service is None:
+            return
+        try:
+            rows = self._visite_service.list_visite(
+                titolare=self._filtro_titolare,
+                only_pending=self._visite_solo_attesa,
+            )
+        except Exception as exc:
+            logger.exception("Errore durante il caricamento delle visite")
+            QtWidgets.QMessageBox.critical(
+                self,
+                "Errore database",
+                f"Impossibile leggere le visite dal database:\n{exc}",
+            )
+            return
+
+        self._visite_by_id = {v.id: v for v in rows if v.id is not None}
+        self.tableVisite.setRowCount(len(rows))
+        for row_idx, item in enumerate(rows):
+            values = [
+                item.titolare,
+                item.specialita,
+                item.medico_struttura,
+                item.motivo,
+                _fmt_date(item.data_prescrizione),
+                _fmt_datetime(item.data_appuntamento),
+                item.prescrizione,
+                item.referto if item.referto else ("ANNULLATA" if item.annullata else ""),
+            ]
+            for col_idx, text in enumerate(values):
+                cell = QtWidgets.QTableWidgetItem(text)
+                if col_idx == 0 and item.id is not None:
+                    cell.setData(QtCore.Qt.ItemDataRole.UserRole, item.id)
+                self.tableVisite.setItem(row_idx, col_idx, cell)
+        self.tableVisite.resizeColumnsToContents()
+
+    def _selected_visita(self) -> VisitaDTO | None:
+        row = self.tableVisite.currentRow()
+        if row < 0:
+            return None
+        item = self.tableVisite.item(row, 0)
+        if item is None:
+            return None
+        visita_id = item.data(QtCore.Qt.ItemDataRole.UserRole)
+        if visita_id is None:
+            return None
+        return self._visite_by_id.get(int(visita_id))
+
+    def _on_visite_solo_attesa_toggled(self, checked: bool) -> None:
+        self._visite_solo_attesa = checked
+        self.refresh_visite()
+
+    def _on_visite_inserisci(self) -> None:
+        if self._visite_service is None:
+            return
+        try:
+            dialog = InserisciVisitaDialog(self._visite_service, self._config, parent=self)
+        except FileNotFoundError as exc:
+            logger.exception("File .ui mancante")
+            QtWidgets.QMessageBox.critical(self, "Errore interfaccia", str(exc))
+            return
+        if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+            self.refresh_visite()
+
+    def _on_visite_prescrizione(self) -> None:
+        dto = self._selected_visita()
+        if dto is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga.")
+            return
+        self._open_pdf(dto.prescrizione, "prescrizioni", "Nessun file prescrizione associato a questa visita.")
+
+    def _on_visite_referto(self) -> None:
+        dto = self._selected_visita()
+        if dto is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga.")
+            return
+        self._open_pdf(dto.referto, "esiti", "Nessun file referto associato a questa visita.")
+
+    def _on_visite_aggiorna(self) -> None:
+        if self._visite_service is None:
+            return
+        dto = self._selected_visita()
+        if dto is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga da aggiornare.")
+            return
+        try:
+            dialog = InserisciVisitaDialog(
+                self._visite_service,
+                self._config,
+                visita_to_edit=dto,
+                parent=self,
+            )
+        except FileNotFoundError as exc:
+            logger.exception("File .ui mancante")
+            QtWidgets.QMessageBox.critical(self, "Errore interfaccia", str(exc))
+            return
+        if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+            self.refresh_visite()
+
+    def _on_visite_elimina(self) -> None:
+        if self._visite_service is None:
+            return
+        dto = self._selected_visita()
+        if dto is None or dto.id is None:
+            QtWidgets.QMessageBox.information(self, "Selezione richiesta", "Seleziona prima una riga da eliminare.")
+            return
+        reply = QtWidgets.QMessageBox.question(
+            self,
+            "Conferma eliminazione",
+            "Vuoi eliminare definitivamente la visita selezionata?",
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+        )
+        if reply != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self._visite_service.delete_visita(dto.id)
+        except Exception as exc:
+            logger.exception("Errore eliminazione visita")
+            QtWidgets.QMessageBox.warning(
+                self,
+                "Errore eliminazione",
+                f"Impossibile eliminare la visita:\n{exc}",
+            )
+            return
+        self.refresh_visite()

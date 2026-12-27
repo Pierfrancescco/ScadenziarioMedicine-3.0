@@ -13,7 +13,19 @@ db = SqliteDatabase(None)
 
 def init_database(db_path: Path | str) -> SqliteDatabase:
     """Inizializza il database SQLite, attiva le foreign key e crea le tabelle."""
-    from storage.models import Analisi, AppSetting, Esame, Farmaco, Ricetta, Tipologia, Titolare, Zona
+    from core.visite_services import DEFAULT_SPECIALITA
+    from storage.models import (
+        Analisi,
+        AppSetting,
+        Esame,
+        Farmaco,
+        Ricetta,
+        Specialita,
+        Tipologia,
+        Titolare,
+        Visita,
+        Zona,
+    )
 
     path_str = str(db_path)
     if path_str != ":memory:":
@@ -30,8 +42,15 @@ def init_database(db_path: Path | str) -> SqliteDatabase:
         },
     )
     db.connect(reuse_if_open=True)
-    db.create_tables([Titolare, Tipologia, Farmaco, Ricetta, AppSetting, Esame, Zona, Analisi], safe=True)
+    db.create_tables(
+        [Titolare, Tipologia, Farmaco, Ricetta, AppSetting, Esame, Zona, Analisi, Specialita, Visita],
+        safe=True,
+    )
     _ensure_schema_migrations()
+    if Specialita.select().count() == 0:
+        with db.atomic():
+            for nome in DEFAULT_SPECIALITA:
+                Specialita.get_or_create(nome=nome)
     return db
 
 

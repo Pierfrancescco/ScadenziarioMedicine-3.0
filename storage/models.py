@@ -117,3 +117,30 @@ class Analisi(BaseModel):
 
     class Meta:
         table_name = "analisi"
+
+
+class Specialita(BaseModel):
+    """Specialità medica per la tab Visite (es. Cardiologia, Ortopedia...)."""
+
+    nome = CharField(unique=True, max_length=120)
+
+    class Meta:
+        table_name = "specialita"
+
+
+class Visita(BaseModel):
+    """Visite specialistiche (tab Visite)."""
+
+    titolare = ForeignKeyField(Titolare, backref="visite", on_delete="RESTRICT")
+    specialita = ForeignKeyField(Specialita, backref="visite", on_delete="RESTRICT")
+    medico_struttura = CharField(default="", max_length=200)
+    motivo = CharField(default="", max_length=255)
+    data_prescrizione = DateField(null=True)
+    data_appuntamento = DateTimeField(null=True)
+    prescrizione = CharField(default="", max_length=512)
+    referto = CharField(default="", max_length=512)
+    annullata = BooleanField(default=False)
+    notifiche_inviate = CharField(default="", max_length=255)
+
+    class Meta:
+        table_name = "visite"

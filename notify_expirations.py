@@ -14,9 +14,11 @@ from core.analisi_notifications import AnalisiNotificationService
 from core.config import load_config
 from core.ignore_list import load_ignored_farmaci
 from core.notifications import NotificationService, SmtpSettings, load_smtp_settings
+from core.visite_notifications import VisiteNotificationService
 from storage.analisi_repository import PeeweeAnalisiRepository
 from storage.database import db, init_database
 from storage.repository import PeeweeFarmaciRepository
+from storage.visite_repository import PeeweeVisiteRepository
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +115,22 @@ def main() -> int:
             print(body_an)
         else:
             logger.info("Email Analisi inviata a %s per %d notifiche.", recipient, len(due_an))
+
+        visite_service = VisiteNotificationService(
+            repository=PeeweeVisiteRepository(),
+            sender=sender,
+        )
+        due_vis, subj_vis, body_vis = visite_service.notify_due_visite(
+            recipient=recipient,
+            dry_run=args.dry_run,
+        )
+        if not due_vis:
+            logger.info("Nessuna notifica Visite Specialistiche da inviare.")
+        elif args.dry_run:
+            logger.info("[DRY-RUN Visite] Destinatario: %s | Oggetto: %s", recipient or "<non impostato>", subj_vis)
+            print(body_vis)
+        else:
+            logger.info("Email Visite inviata a %s per %d notifiche.", recipient, len(due_vis))
         return 0
     except (smtplib.SMTPException, OSError, RuntimeError, ValueError) as exc:
         logger.exception("Errore durante l'invio delle notifiche: %s", exc)

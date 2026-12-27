@@ -46,7 +46,7 @@ def parse_datetime_flexible(raw_value: str | datetime | date | None) -> datetime
     return None
 
 
-_STOPWORDS = {"di", "del", "della", "delle", "dei", "degli", "da", "e", "ed", "in", "per", "con", "su", "a", "al", "alla", "il", "lo", "la", "i", "gli", "le", "esame", "esami"}
+_STOPWORDS = {"di", "del", "della", "delle", "dei", "degli", "da", "e", "ed", "in", "per", "con", "su", "a", "al", "alla", "il", "lo", "la", "i", "gli", "le", "esame", "esami", "visita", "visite"}
 
 
 def _normalize_label(text: str) -> str:

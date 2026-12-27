@@ -12,9 +12,11 @@ from PyQt6 import QtWidgets
 from core.analisi_services import AnalisiService
 from core.config import load_config
 from core.services import FarmaciService
+from core.visite_services import VisiteService
 from storage.analisi_repository import PeeweeAnalisiRepository
 from storage.database import db, init_database
 from storage.repository import PeeweeFarmaciRepository
+from storage.visite_repository import PeeweeVisiteRepository
 from ui.main_window import MainWindow
 
 
@@ -62,7 +64,13 @@ def main() -> int:
         init_database(cfg.db_path)
         service = FarmaciService(PeeweeFarmaciRepository())
         analisi_service = AnalisiService(PeeweeAnalisiRepository())
-        window = MainWindow(service=service, config=cfg, analisi_service=analisi_service)
+        visite_service = VisiteService(PeeweeVisiteRepository())
+        window = MainWindow(
+            service=service,
+            config=cfg,
+            analisi_service=analisi_service,
+            visite_service=visite_service,
+        )
     except Exception as exc:
         logging.exception("Errore fatale durante l'avvio")
         QtWidgets.QMessageBox.critical(

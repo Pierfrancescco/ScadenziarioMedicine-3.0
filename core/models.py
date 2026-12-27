@@ -59,3 +59,20 @@ class AnalisiDTO:
     annullata: bool = False
     notifiche_inviate: str = ""
     id: int | None = None
+
+
+@dataclass(frozen=True)
+class VisitaDTO:
+    """Rappresenta una visita specialistica e il relativo referto."""
+
+    titolare: str
+    specialita: str
+    medico_struttura: str
+    motivo: str
+    data_prescrizione: date | None
+    data_appuntamento: datetime | None
+    prescrizione: str = ""
+    referto: str = ""
+    annullata: bool = False
+    notifiche_inviate: str = ""
+    id: int | None = None

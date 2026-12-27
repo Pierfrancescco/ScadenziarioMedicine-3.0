@@ -15,8 +15,9 @@ from storage.import_legacy_csv import (
     import_tipologie,
     import_zone,
 )
-from storage.models import Analisi, AppSetting, Esame, Farmaco, Ricetta, Tipologia, Titolare, Zona
+from storage.models import Analisi, AppSetting, Esame, Farmaco, Ricetta, Specialita, Tipologia, Titolare, Visita, Zona
 from storage.repository import PeeweeFarmaciRepository
+from storage.visite_repository import PeeweeVisiteRepository
 
 __all__ = [
     "ANALISI_HEADER",
@@ -28,10 +29,13 @@ __all__ = [
     "ImportStats",
     "PeeweeAnalisiRepository",
     "PeeweeFarmaciRepository",
+    "PeeweeVisiteRepository",
     "Ricetta",
     "SCADENZIARIO_HEADER",
+    "Specialita",
     "Tipologia",
     "Titolare",
+    "Visita",
     "Zona",
     "backup_database",
     "db",
