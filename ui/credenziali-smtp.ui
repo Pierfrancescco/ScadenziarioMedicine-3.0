@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>dialogCredenzialiSmtp</class>
  <widget class="QDialog" name="dialogCredenzialiSmtp">
@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>480</width>
-    <height>240</height>
+    <height>270</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -51,6 +51,13 @@ QLineEdit:focus {
     border: 1px solid #2563eb;
 }
 
+QCheckBox {
+    color: #334155;
+    font-size: 12px;
+    font-weight: 500;
+    spacing: 6px;
+}
+
 QPushButton {
     background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #f1f6fb);
     color: #1e293b;
@@ -79,6 +86,9 @@ QPushButton#buttonSalva:hover {
     color: #ffffff;
 }</string>
   </property>
+  <property name="toolTip">
+   <string>Finestra di configurazione delle credenziali SMTP Gmail</string>
+  </property>
   <layout class="QVBoxLayout" name="mainLayout">
    <property name="spacing">
     <number>12</number>
@@ -100,6 +110,9 @@ QPushButton#buttonSalva:hover {
      <property name="text">
       <string>Credenziali SMTP Gmail</string>
      </property>
+     <property name="toolTip">
+      <string>Titolo della finestra di configurazione SMTP</string>
+     </property>
     </widget>
    </item>
    <item>
@@ -118,6 +131,9 @@ QPushButton#buttonSalva:hover {
        <property name="text">
         <string>Email mittente</string>
        </property>
+       <property name="toolTip">
+        <string>Etichetta per l'indirizzo email mittente SMTP</string>
+       </property>
       </widget>
      </item>
      <item row="0" column="1">
@@ -125,12 +141,18 @@ QPushButton#buttonSalva:hover {
        <property name="placeholderText">
         <string>es. tuoindirizzo@gmail.com</string>
        </property>
+       <property name="toolTip">
+        <string>Inserisci l'indirizzo Gmail utilizzato per inviare le notifiche</string>
+       </property>
       </widget>
      </item>
      <item row="1" column="0">
       <widget class="QLabel" name="labelPassword">
        <property name="text">
         <string>Password app</string>
+       </property>
+       <property name="toolTip">
+        <string>Etichetta per la password dell'account SMTP</string>
        </property>
       </widget>
      </item>
@@ -141,6 +163,22 @@ QPushButton#buttonSalva:hover {
        </property>
        <property name="placeholderText">
         <string>Inserisci la password (minimo 8 caratteri)</string>
+       </property>
+       <property name="toolTip">
+        <string>Inserisci la password per le app Google (minimo 8 caratteri)</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="1">
+      <widget class="QCheckBox" name="checkMostraPassword">
+       <property name="cursor">
+        <cursorShape>PointingHandCursor</cursorShape>
+       </property>
+       <property name="text">
+        <string>Mostra password</string>
+       </property>
+       <property name="toolTip">
+        <string>Mostra o nascondi in chiaro i caratteri della password inserita</string>
        </property>
       </widget>
      </item>
@@ -153,6 +191,9 @@ QPushButton#buttonSalva:hover {
      </property>
      <property name="wordWrap">
       <bool>true</bool>
+     </property>
+     <property name="toolTip">
+      <string>Nota sulla sicurezza: le credenziali restano nel file locale .env</string>
      </property>
     </widget>
    </item>
@@ -182,6 +223,9 @@ QPushButton#buttonSalva:hover {
        <property name="text">
         <string>Annulla</string>
        </property>
+       <property name="toolTip">
+        <string>Annulla e chiude la finestra senza salvare</string>
+       </property>
       </widget>
      </item>
      <item>
@@ -195,6 +239,9 @@ QPushButton#buttonSalva:hover {
        <property name="default">
         <bool>true</bool>
        </property>
+       <property name="toolTip">
+        <string>Salva le credenziali SMTP nel file locale .env</string>
+       </property>
       </widget>
      </item>
     </layout>
@@ -204,9 +251,10 @@ QPushButton#buttonSalva:hover {
  <tabstops>
   <tabstop>editUser</tabstop>
   <tabstop>editPassword</tabstop>
+  <tabstop>checkMostraPassword</tabstop>
   <tabstop>buttonSalva</tabstop>
   <tabstop>buttonAnnulla</tabstop>
  </tabstops>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>dialogInserisciAnalisi</class>
  <widget class="QDialog" name="dialogInserisciAnalisi">
@@ -90,6 +90,9 @@ QPushButton#buttonInserisci:pressed {
     color: #ffffff;
 }</string>
   </property>
+  <property name="toolTip">
+   <string>Finestra per inserire o aggiornare una richiesta di analisi</string>
+  </property>
   <layout class="QVBoxLayout" name="mainLayout">
    <property name="spacing">
     <number>14</number>
@@ -111,6 +114,9 @@ QPushButton#buttonInserisci:pressed {
      <property name="text">
       <string>Inserisci i dati dell'analisi</string>
      </property>
+     <property name="toolTip">
+      <string>Titolo della maschera di inserimento analisi</string>
+     </property>
     </widget>
    </item>
    <item>
@@ -129,6 +135,9 @@ QPushButton#buttonInserisci:pressed {
        <property name="text">
         <string>Titolare</string>
        </property>
+       <property name="toolTip">
+        <string>Etichetta del titolare della richiesta</string>
+       </property>
       </widget>
      </item>
      <item row="0" column="1">
@@ -142,6 +151,9 @@ QPushButton#buttonInserisci:pressed {
       <widget class="QLabel" name="labelEsame">
        <property name="text">
         <string>Esame</string>
+       </property>
+       <property name="toolTip">
+        <string>Etichetta della tipologia di esame</string>
        </property>
       </widget>
      </item>
@@ -183,6 +195,9 @@ QPushButton#buttonInserisci:pressed {
        <property name="text">
         <string>Zona / Apparato</string>
        </property>
+       <property name="toolTip">
+        <string>Etichetta della zona o apparato anatomico</string>
+       </property>
       </widget>
      </item>
      <item row="2" column="1">
@@ -222,6 +237,9 @@ QPushButton#buttonInserisci:pressed {
       <widget class="QLabel" name="labelSpecifico">
        <property name="text">
         <string>Distretto Specifico</string>
+       </property>
+       <property name="toolTip">
+        <string>Etichetta del distretto anatomico specifico</string>
        </property>
       </widget>
      </item>
@@ -263,6 +281,9 @@ QPushButton#buttonInserisci:pressed {
        <property name="text">
         <string>Data Prescrizione</string>
        </property>
+       <property name="toolTip">
+        <string>Etichetta della data di prescrizione medica</string>
+       </property>
       </widget>
      </item>
      <item row="4" column="1">
@@ -283,6 +304,9 @@ QPushButton#buttonInserisci:pressed {
        <property name="text">
         <string>Data Appuntamento</string>
        </property>
+       <property name="toolTip">
+        <string>Etichetta della data e ora dell'appuntamento</string>
+       </property>
       </widget>
      </item>
      <item row="5" column="1">
@@ -297,6 +321,9 @@ QPushButton#buttonInserisci:pressed {
          </property>
          <property name="checked">
           <bool>true</bool>
+         </property>
+         <property name="toolTip">
+          <string>Attiva se l'appuntamento è già stato fissato</string>
          </property>
         </widget>
        </item>
@@ -320,6 +347,9 @@ QPushButton#buttonInserisci:pressed {
        <property name="text">
         <string>Prescrizione PDF</string>
        </property>
+       <property name="toolTip">
+        <string>Etichetta per il file PDF della prescrizione</string>
+       </property>
       </widget>
      </item>
      <item row="6" column="1">
@@ -332,6 +362,9 @@ QPushButton#buttonInserisci:pressed {
          <property name="placeholderText">
           <string>Nessun file selezionato</string>
          </property>
+         <property name="toolTip">
+          <string>Percorso o nome del file PDF della prescrizione medica</string>
+         </property>
         </widget>
        </item>
        <item>
@@ -342,6 +375,9 @@ QPushButton#buttonInserisci:pressed {
          <property name="text">
           <string>Sfoglia PDF...</string>
          </property>
+         <property name="toolTip">
+          <string>Seleziona dal disco il file PDF della prescrizione</string>
+         </property>
         </widget>
        </item>
       </layout>
@@ -350,6 +386,9 @@ QPushButton#buttonInserisci:pressed {
       <widget class="QLabel" name="labelEsitoPdf">
        <property name="text">
         <string>Esito PDF</string>
+       </property>
+       <property name="toolTip">
+        <string>Etichetta per il file PDF dell'esito</string>
        </property>
       </widget>
      </item>
@@ -363,6 +402,9 @@ QPushButton#buttonInserisci:pressed {
          <property name="placeholderText">
           <string>Nessun esito caricato</string>
          </property>
+         <property name="toolTip">
+          <string>Percorso o nome del file PDF del referto/esito</string>
+         </property>
         </widget>
        </item>
        <item>
@@ -373,6 +415,9 @@ QPushButton#buttonInserisci:pressed {
          <property name="text">
           <string>Sfoglia PDF...</string>
          </property>
+         <property name="toolTip">
+          <string>Seleziona dal disco il file PDF dell'esito</string>
+         </property>
         </widget>
        </item>
       </layout>
@@ -381,6 +426,9 @@ QPushButton#buttonInserisci:pressed {
       <widget class="QLabel" name="labelStato">
        <property name="text">
         <string>Stato</string>
+       </property>
+       <property name="toolTip">
+        <string>Etichetta dello stato dell'analisi</string>
        </property>
       </widget>
      </item>
@@ -422,6 +470,9 @@ QPushButton#buttonInserisci:pressed {
        <property name="text">
         <string>Annulla</string>
        </property>
+       <property name="toolTip">
+        <string>Annulla e chiude la finestra senza salvare</string>
+       </property>
       </widget>
      </item>
      <item>
@@ -434,6 +485,9 @@ QPushButton#buttonInserisci:pressed {
        </property>
        <property name="default">
         <bool>true</bool>
+       </property>
+       <property name="toolTip">
+        <string>Salva la richiesta di analisi nel database</string>
        </property>
       </widget>
      </item>
@@ -456,6 +510,6 @@ QPushButton#buttonInserisci:pressed {
   <tabstop>buttonInserisci</tabstop>
   <tabstop>buttonAnnulla</tabstop>
  </tabstops>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>

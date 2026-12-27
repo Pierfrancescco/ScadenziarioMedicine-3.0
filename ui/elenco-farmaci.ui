@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>dialogElencoFarmaci</class>
  <widget class="QDialog" name="dialogElencoFarmaci">
@@ -87,6 +87,9 @@ QPushButton#buttonElimina:hover {
     color: #b91c1c;
 }</string>
   </property>
+  <property name="toolTip">
+   <string>Finestra di gestione dell'anagrafica farmaci</string>
+  </property>
   <layout class="QVBoxLayout" name="mainLayout">
    <property name="spacing">
     <number>12</number>
@@ -108,12 +111,18 @@ QPushButton#buttonElimina:hover {
      <property name="text">
       <string>Elenco farmaci</string>
      </property>
+     <property name="toolTip">
+      <string>Titolo dell'elenco farmaci in anagrafica</string>
+     </property>
     </widget>
    </item>
    <item>
     <widget class="QLabel" name="labelSuggerimento">
      <property name="text">
       <string>Modifica i valori direttamente nella tabella sulla riga interessata e poi clicca su Modifica.</string>
+     </property>
+     <property name="toolTip">
+      <string>Istruzioni per modificare i dati di un farmaco direttamente in tabella</string>
      </property>
     </widget>
    </item>
@@ -247,6 +256,6 @@ QPushButton#buttonElimina:hover {
    </item>
   </layout>
  </widget>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>

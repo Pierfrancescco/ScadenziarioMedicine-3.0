@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>InserisciNuovoFarmacoClass</class>
  <widget class="QDialog" name="InserisciNuovoFarmacoClass">
@@ -85,6 +85,9 @@ QPushButton#buttonAggiungi:pressed {
     color: #ffffff;
 }</string>
   </property>
+  <property name="toolTip">
+   <string>Finestra per aggiungere un nuovo farmaco all'anagrafica</string>
+  </property>
   <layout class="QVBoxLayout" name="mainLayout">
    <property name="spacing">
     <number>14</number>
@@ -106,6 +109,9 @@ QPushButton#buttonAggiungi:pressed {
      <property name="text">
       <string>Inserisci un nuovo farmaco</string>
      </property>
+     <property name="toolTip">
+      <string>Titolo della finestra di inserimento nuovo farmaco</string>
+     </property>
     </widget>
    </item>
    <item>
@@ -124,6 +130,9 @@ QPushButton#buttonAggiungi:pressed {
        <property name="text">
         <string>Nome</string>
        </property>
+       <property name="toolTip">
+        <string>Etichetta del nome commerciale del farmaco</string>
+       </property>
       </widget>
      </item>
      <item row="0" column="1">
@@ -137,6 +146,9 @@ QPushButton#buttonAggiungi:pressed {
       <widget class="QLabel" name="labelMg">
        <property name="text">
         <string>mg/ml</string>
+       </property>
+       <property name="toolTip">
+        <string>Etichetta del dosaggio del principio attivo (mg/ml)</string>
        </property>
       </widget>
      </item>
@@ -152,6 +164,9 @@ QPushButton#buttonAggiungi:pressed {
        <property name="text">
         <string>Tipologia</string>
        </property>
+       <property name="toolTip">
+        <string>Etichetta della tipologia farmaceutica</string>
+       </property>
       </widget>
      </item>
      <item row="2" column="1">
@@ -165,6 +180,9 @@ QPushButton#buttonAggiungi:pressed {
       <widget class="QLabel" name="labelQuantita">
        <property name="text">
         <string>Quantità per confezione</string>
+       </property>
+       <property name="toolTip">
+        <string>Etichetta della quantità per confezione</string>
        </property>
       </widget>
      </item>
@@ -250,6 +268,6 @@ QPushButton#buttonAggiungi:pressed {
   <tabstop>buttonEsci</tabstop>
   <tabstop>buttonMedicineInelenco</tabstop>
  </tabstops>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>

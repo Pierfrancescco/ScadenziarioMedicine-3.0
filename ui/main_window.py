@@ -47,8 +47,17 @@ class SmtpCredentialsDialog(QtWidgets.QDialog):
         super().__init__(parent)
         load_ui_safe(ui_path, self)
         self.editUser.setText(current_user)
+        self.checkMostraPassword.toggled.connect(self._on_toggle_password)
         self.buttonSalva.clicked.connect(self.accept)
         self.buttonAnnulla.clicked.connect(self.reject)
+
+    def _on_toggle_password(self, checked: bool) -> None:
+        mode = (
+            QtWidgets.QLineEdit.EchoMode.Normal
+            if checked
+            else QtWidgets.QLineEdit.EchoMode.Password
+        )
+        self.editPassword.setEchoMode(mode)
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -82,7 +91,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._configure_tables()
         self._init_notification_settings()
         self._connect_signals()
-        self._on_tab_changed(self.tabWidget.currentIndex())
+        self.tabWidget.setCurrentIndex(0)
+        self._on_tab_changed(0)
         self.refresh_farmaci()
         self.refresh_analisi()
         self.refresh_visite()
