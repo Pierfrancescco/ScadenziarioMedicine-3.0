@@ -31,4 +31,6 @@ pdf/
 Thumbs.db
 build/
 dist/
+_internal/
+ScadenziarioSalute.exe
 *.spec

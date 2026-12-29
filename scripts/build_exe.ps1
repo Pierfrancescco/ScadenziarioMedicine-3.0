@@ -22,7 +22,7 @@ try {
     & $PythonExe -m PyInstaller `
         --noconfirm `
         --clean `
-        --onefile `
+        --onedir `
         --windowed `
         --name $AppName `
         --icon $IconPath `
@@ -30,7 +30,7 @@ try {
         --add-data "Immagini;Immagini" `
         $EntryPoint
 
-    $ExePath = Join-Path $ProjectRoot "dist\$AppName.exe"
+    $ExePath = Join-Path $ProjectRoot "dist\$AppName\$AppName.exe"
     if (-not (Test-Path $ExePath)) {
         Write-Error "Build terminata ma eseguibile non trovato: $ExePath"
         exit 1
