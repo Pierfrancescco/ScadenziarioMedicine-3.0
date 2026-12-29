@@ -26,6 +26,9 @@ class Titolare(BaseModel):
     """Persona/paziente titolare di ricette o analisi."""
 
     nome = CharField(unique=True, max_length=120)
+    cartella_pdf = CharField(default="", max_length=512)
+    cartella_analisi_pdf = CharField(default="", max_length=512)
+    cartella_visite_pdf = CharField(default="", max_length=512)
 
     class Meta:
         table_name = "titolari"

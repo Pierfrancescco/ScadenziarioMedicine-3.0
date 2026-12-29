@@ -56,6 +56,14 @@ def init_database(db_path: Path | str) -> SqliteDatabase:
 
 def _ensure_schema_migrations() -> None:
     """Aggiunge colonne introdotte dopo la creazione iniziale senza perdere dati."""
+    titolari_cols = {row[1] for row in db.execute_sql("PRAGMA table_info(titolari);").fetchall()}
+    if "cartella_pdf" not in titolari_cols:
+        db.execute_sql("ALTER TABLE titolari ADD COLUMN cartella_pdf VARCHAR(512) NOT NULL DEFAULT '';")
+    if "cartella_analisi_pdf" not in titolari_cols:
+        db.execute_sql("ALTER TABLE titolari ADD COLUMN cartella_analisi_pdf VARCHAR(512) NOT NULL DEFAULT '';")
+    if "cartella_visite_pdf" not in titolari_cols:
+        db.execute_sql("ALTER TABLE titolari ADD COLUMN cartella_visite_pdf VARCHAR(512) NOT NULL DEFAULT '';")
+
     ricette_cols = {row[1] for row in db.execute_sql("PRAGMA table_info(ricette);").fetchall()}
     if "ultima_notifica_inviata" not in ricette_cols:
         db.execute_sql("ALTER TABLE ricette ADD COLUMN ultima_notifica_inviata DATE;")

@@ -29,7 +29,7 @@ class ElencoFarmaciDialog(QtWidgets.QDialog):
         self._config = config
         self.changed = False
 
-        ui_path = self._config.base_dir / "ui" / "elenco-farmaci.ui"
+        ui_path = self._config.resource_path("ui", "elenco-farmaci.ui")
         load_ui_safe(ui_path, self)
 
         self._configure_table()

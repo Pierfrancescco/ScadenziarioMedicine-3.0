@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date
+from pathlib import Path
 
 from PyQt6 import QtCore, QtWidgets
 
@@ -14,7 +15,7 @@ from core.models import FarmacoDTO, RicettaDTO
 from core.services import FarmaciService
 from ui.elenco_farmaci_dialog import ElencoFarmaciDialog
 from ui.nuovo_farmaco_dialog import NuovoFarmacoDialog
-from ui.ui_loader import browse_pdf_file, load_ui_safe
+from ui.ui_loader import TitolareFolderController, browse_pdf_file, load_ui_safe
 
 logger = logging.getLogger(__name__)
 
@@ -35,9 +36,20 @@ class InserisciRicettaDialog(QtWidgets.QDialog):
         self._ricetta_to_edit = ricetta_to_edit
         self._farmaci_by_key: dict[str, FarmacoDTO] = {}
 
-        ui_path = self._config.base_dir / "ui" / "inserisci-ricetta.ui"
+        ui_path = self._config.resource_path("ui", "inserisci-ricetta.ui")
         load_ui_safe(ui_path, self)
 
+        self._folder_ctrl = TitolareFolderController(
+            parent=self,
+            combo_titolari=self.comboBoxTitolari,
+            line_edit=self.lineEditCartellaTitolare,
+            button_choose=self.buttonCartellaTitolare,
+            button_cancel=self.buttonAnnulla,
+            getter=self._service.get_titolare_pdf_dir,
+            setter=self._service.set_titolare_pdf_dir,
+            fallback_browse_root=self._config.base_dir,
+            section_label="ricette",
+        )
         self._init_fields()
         self._connect_signals()
         if self._ricetta_to_edit is not None:
@@ -56,6 +68,7 @@ class InserisciRicettaDialog(QtWidgets.QDialog):
 
         if self.comboBoxNome.count() > 0:
             self._on_farmaco_changed(self.comboBoxNome.currentText())
+        self._folder_ctrl.sync()
 
     def _reload_tipologie(self, select_text: str | None = None) -> None:
         self.comboBoxTipologia.setEditable(True)
@@ -88,6 +101,7 @@ class InserisciRicettaDialog(QtWidgets.QDialog):
         self.comboBoxNome.blockSignals(False)
         if self.comboBoxNome.count() > 0:
             self._on_farmaco_changed(self.comboBoxNome.currentText())
+        self._folder_ctrl.sync()
 
     def _connect_signals(self) -> None:
         self.comboBoxNome.currentTextChanged.connect(self._on_farmaco_changed)
@@ -110,11 +124,14 @@ class InserisciRicettaDialog(QtWidgets.QDialog):
     def _sync_prossima_ricetta(self, qdate: QtCore.QDate) -> None:
         self.dateEditProssimaRicetta.setDate(qdate.addDays(30))
 
+    def _resolve_pdf_start_dir(self) -> Path:
+        return self._folder_ctrl.resolve_start_dir(self._config.pdf_dir / "prescrizioni")
+
     def _browse_pdf(self) -> None:
         browse_pdf_file(
             self,
             self.lineEditPercorsoRicetta,
-            self._config.pdf_dir / "prescrizioni",
+            self._resolve_pdf_start_dir(),
             "Seleziona prescrizione PDF",
         )
 
@@ -153,6 +170,7 @@ class InserisciRicettaDialog(QtWidgets.QDialog):
         self.buttonInserisci.setText("Salva modifiche")
 
         self.comboBoxTitolari.setCurrentText(ricetta.titolare)
+        self._folder_ctrl.sync()
         farmaco_label = f"{ricetta.farmaco} ({ricetta.mg})" if ricetta.mg else ricetta.farmaco
         self.comboBoxNome.blockSignals(True)
         self.comboBoxNome.setCurrentText(farmaco_label)

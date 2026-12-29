@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>680</width>
-    <height>480</height>
+    <height>520</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -148,6 +148,46 @@ QPushButton#buttonInserisci:pressed {
       </widget>
      </item>
      <item row="1" column="0">
+      <widget class="QLabel" name="labelCartellaTitolare">
+       <property name="text">
+        <string>Cartella Ricette</string>
+       </property>
+       <property name="toolTip">
+        <string>Cartella esterna predefinita per le ricette PDF del titolare selezionato</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <layout class="QHBoxLayout" name="cartellaTitolareLayout">
+       <property name="spacing">
+        <number>8</number>
+       </property>
+       <item>
+        <widget class="QLineEdit" name="lineEditCartellaTitolare">
+         <property name="placeholderText">
+          <string>Cartella predefinita del programma</string>
+         </property>
+         <property name="toolTip">
+          <string>Percorso della cartella dedicata alle ricette del titolare selezionato</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="buttonCartellaTitolare">
+         <property name="cursor">
+          <cursorShape>PointingHandCursor</cursorShape>
+         </property>
+         <property name="text">
+          <string>Scegli cartella...</string>
+         </property>
+         <property name="toolTip">
+          <string>Associa una cartella esterna al titolare selezionato per aprire lì Sfoglia PDF</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+     <item row="2" column="0">
       <widget class="QLabel" name="labelNome">
        <property name="text">
         <string>Nome Farmaco</string>
@@ -157,14 +197,14 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="1" column="1">
+     <item row="2" column="1">
       <widget class="QComboBox" name="comboBoxNome">
        <property name="toolTip">
         <string>Selezionare il farmaco</string>
        </property>
       </widget>
      </item>
-     <item row="2" column="0">
+     <item row="3" column="0">
       <widget class="QLabel" name="labelMg">
        <property name="text">
         <string>mg/ml</string>
@@ -174,14 +214,14 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="2" column="1">
+     <item row="3" column="1">
       <widget class="QLineEdit" name="lineEditMg">
        <property name="toolTip">
         <string>Quantità principio attivo per dose</string>
        </property>
       </widget>
      </item>
-     <item row="3" column="0">
+     <item row="4" column="0">
       <widget class="QLabel" name="labelTipologia">
        <property name="text">
         <string>Tipologia</string>
@@ -191,14 +231,14 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="3" column="1">
+     <item row="4" column="1">
       <widget class="QComboBox" name="comboBoxTipologia">
        <property name="toolTip">
         <string>Seleziona la forma farmaceutica (es. Compresse, Capsule, Gocce)</string>
        </property>
       </widget>
      </item>
-     <item row="4" column="0">
+     <item row="5" column="0">
       <widget class="QLabel" name="labelQuantita">
        <property name="text">
         <string>Quantità per confezione</string>
@@ -208,14 +248,14 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="4" column="1">
+     <item row="5" column="1">
       <widget class="QLineEdit" name="lineEditQuantita">
        <property name="toolTip">
         <string>Quantità per ogni confezione</string>
        </property>
       </widget>
      </item>
-     <item row="5" column="0">
+     <item row="6" column="0">
       <widget class="QLabel" name="labelConfezioni">
        <property name="text">
         <string>Confezioni prescritte</string>
@@ -225,7 +265,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="5" column="1">
+     <item row="6" column="1">
       <widget class="QSpinBox" name="spinBoxConfezioni">
        <property name="toolTip">
         <string>Numero di confezioni prescritte</string>
@@ -241,7 +281,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="6" column="0">
+     <item row="7" column="0">
       <widget class="QLabel" name="labelDataUltimaRicetta">
        <property name="text">
         <string>Data Ricetta</string>
@@ -251,7 +291,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="6" column="1">
+     <item row="7" column="1">
       <widget class="QDateEdit" name="dateEditUltimaRicetta">
        <property name="toolTip">
         <string>Data della ricetta</string>
@@ -264,7 +304,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="7" column="0">
+     <item row="8" column="0">
       <widget class="QLabel" name="labelDataProssimaRicetta">
        <property name="text">
         <string>Data Prossima Ricetta</string>
@@ -274,7 +314,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="7" column="1">
+     <item row="8" column="1">
       <widget class="QDateEdit" name="dateEditProssimaRicetta">
        <property name="enabled">
         <bool>true</bool>
@@ -290,7 +330,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="8" column="0">
+     <item row="9" column="0">
       <widget class="QLabel" name="labelRicettaPdf">
        <property name="text">
         <string>Ricetta PDF</string>
@@ -300,7 +340,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="8" column="1">
+     <item row="9" column="1">
       <layout class="QHBoxLayout" name="pdfLayout">
        <property name="spacing">
         <number>8</number>
@@ -324,13 +364,13 @@ QPushButton#buttonInserisci:pressed {
           <string>Sfoglia PDF...</string>
          </property>
          <property name="toolTip">
-          <string>Seleziona dal disco il file PDF della ricetta</string>
+          <string>Seleziona dal disco il file PDF della ricetta (apre la cartella del titolare se configurata)</string>
          </property>
         </widget>
        </item>
       </layout>
      </item>
-     <item row="9" column="0">
+     <item row="10" column="0">
       <widget class="QLabel" name="labelRitirato">
        <property name="text">
         <string>Stato</string>
@@ -340,7 +380,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="9" column="1">
+     <item row="10" column="1">
       <widget class="QCheckBox" name="checkBoxRitirato">
        <property name="text">
         <string>Già ritirato</string>
@@ -431,6 +471,8 @@ QPushButton#buttonInserisci:pressed {
  </widget>
  <tabstops>
   <tabstop>comboBoxTitolari</tabstop>
+  <tabstop>lineEditCartellaTitolare</tabstop>
+  <tabstop>buttonCartellaTitolare</tabstop>
   <tabstop>comboBoxNome</tabstop>
   <tabstop>lineEditMg</tabstop>
   <tabstop>comboBoxTipologia</tabstop>

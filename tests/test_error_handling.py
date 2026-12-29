@@ -157,6 +157,23 @@ class ErrorHandlingAndAttachmentsTests(unittest.TestCase):
         self.assertEqual(parsed, date(2026, 5, 10))
         self.assertIs(type(parsed), date)
 
+    def test_resource_path_prefers_local_then_bundle(self) -> None:
+        import sys
+        from unittest.mock import patch
+
+        cfg = load_config(base_dir=self.tmp_dir)
+        fake_bundle = self.tmp_dir / "bundle"
+        (fake_bundle / "ui").mkdir(parents=True)
+        bundled_ui = fake_bundle / "ui" / "main.ui"
+        bundled_ui.write_text("<ui/>", encoding="utf-8")
+
+        with patch.object(sys, "_MEIPASS", str(fake_bundle), create=True):
+            self.assertEqual(cfg.resource_path("ui", "main.ui"), bundled_ui.resolve())
+            local_ui = self.tmp_dir / "ui" / "main.ui"
+            local_ui.parent.mkdir(parents=True, exist_ok=True)
+            local_ui.write_text("<ui/>", encoding="utf-8")
+            self.assertEqual(cfg.resource_path("ui", "main.ui"), local_ui)
+
 
 if __name__ == "__main__":
     unittest.main()

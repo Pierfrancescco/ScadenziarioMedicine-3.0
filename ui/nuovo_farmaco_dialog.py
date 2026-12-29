@@ -30,7 +30,7 @@ class NuovoFarmacoDialog(QtWidgets.QDialog):
         self.saved_farmaco: FarmacoDTO | None = None
         self.list_modified = False
 
-        ui_path = self._config.base_dir / "ui" / "nuovo-farmaco.ui"
+        ui_path = self._config.resource_path("ui", "nuovo-farmaco.ui")
         load_ui_safe(ui_path, self)
 
         self._init_fields()

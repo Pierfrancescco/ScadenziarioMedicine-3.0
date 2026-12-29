@@ -99,6 +99,8 @@ class AnalisiRepository(Protocol):
     """Contratto di persistenza tra core e storage per la tab Analisi."""
 
     def list_titolari(self) -> list[str]: ...
+    def get_titolare_pdf_dir(self, titolare: str) -> str: ...
+    def set_titolare_pdf_dir(self, titolare: str, folder: str) -> str: ...
     def list_esami(self) -> list[str]: ...
     def list_zone(self) -> list[ZonaDTO]: ...
     def add_esame(self, categoria: str) -> str: ...
@@ -121,6 +123,15 @@ class AnalisiService:
 
     def list_titolari(self) -> list[str]:
         return self._repo.list_titolari()
+
+    def get_titolare_pdf_dir(self, titolare: str) -> str:
+        return self._repo.get_titolare_pdf_dir(titolare)
+
+    def set_titolare_pdf_dir(self, titolare: str, folder: str) -> str:
+        clean_name = titolare.strip()
+        if not clean_name:
+            raise ValueError("Seleziona o inserisci prima il nome del titolare.")
+        return self._repo.set_titolare_pdf_dir(clean_name, folder.strip())
 
     def list_esami(self) -> list[str]:
         return self._repo.list_esami()

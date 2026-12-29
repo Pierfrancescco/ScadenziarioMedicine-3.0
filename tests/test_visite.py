@@ -102,6 +102,15 @@ class VisiteTests(unittest.TestCase):
         self.assertEqual((s1.processed, s1.inserted, len(s1.errors)), (2, 2, 0))
         self.assertEqual(import_visite(csv_path).inserted, 0)
 
+    def test_titolare_visite_pdf_dir_per_user(self) -> None:
+        self.assertEqual(self.service.get_titolare_pdf_dir("Mario Rossi"), "")
+        self.service.set_titolare_pdf_dir("Mario Rossi", "D:/Visite/Mario")
+        self.service.set_titolare_pdf_dir("Anna Bianchi", "D:/Visite/Anna")
+        self.assertEqual(self.service.get_titolare_pdf_dir("Mario Rossi"), "D:/Visite/Mario")
+        self.assertEqual(self.service.get_titolare_pdf_dir("Anna Bianchi"), "D:/Visite/Anna")
+        with self.assertRaises(ValueError):
+            self.service.set_titolare_pdf_dir("", "D:/Visite/Mario")
+
 
 if __name__ == "__main__":
     unittest.main()

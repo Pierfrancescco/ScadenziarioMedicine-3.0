@@ -9,13 +9,11 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Protocol
 
+from core.config import runtime_base_dir
 from core.models import RicettaDTO
 from core.services import FarmaciRepository
 
 logger = logging.getLogger(__name__)
-
-
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MIN_SMTP_PASSWORD_LENGTH = 8
 
 
@@ -59,7 +57,7 @@ def _safe_int(raw: str, default: int, name: str) -> int:
 
 def load_smtp_settings(env_path: Path | None = None) -> SmtpSettings:
     """Carica le impostazioni SMTP da .env (se presente) con precedenza alle env var."""
-    file_vars = _parse_dotenv(env_path or (_PROJECT_ROOT / ".env"))
+    file_vars = _parse_dotenv(env_path or (runtime_base_dir() / ".env"))
 
     def _get(key: str, default: str = "") -> str:
         return os.getenv(key) or file_vars.get(key) or default

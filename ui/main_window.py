@@ -84,7 +84,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._analisi_by_id: dict[int, AnalisiDTO] = {}
         self._visite_by_id: dict[int, VisitaDTO] = {}
 
-        ui_path = self._config.base_dir / "ui" / "main.ui"
+        ui_path = self._config.resource_path("ui", "main.ui")
         load_ui_safe(ui_path, self)
 
         self._load_images()
@@ -98,18 +98,18 @@ class MainWindow(QtWidgets.QMainWindow):
         self.refresh_visite()
 
     def _load_images(self) -> None:
-        """Carica icona e immagini da disco (PyQt6 non usa .qrc compilati)."""
-        ico_path = self._config.base_dir / "Immagini" / "Icone" / "Caduceo.ico"
+        """Carica icona e immagini da disco o bundle (PyQt6 non usa .qrc compilati)."""
+        ico_path = self._config.resource_path("Immagini", "Icone", "Caduceo.ico")
         if ico_path.is_file():
             self.setWindowIcon(QtGui.QIcon(str(ico_path)))
 
-        caduceo_path = (self._config.base_dir / "Immagini" / "Caduceo.jpg").as_posix()
-        if Path(caduceo_path).is_file():
-            self.frameCaduceo.setStyleSheet(f"image: url({caduceo_path});")
+        caduceo_path = self._config.resource_path("Immagini", "Caduceo.jpg")
+        if caduceo_path.is_file():
+            self.frameCaduceo.setStyleSheet(f'image: url("{caduceo_path.as_posix()}");')
 
-        logo_path = (self._config.base_dir / "Immagini" / "Logo-Jorgian-Development.png").as_posix()
-        if Path(logo_path).is_file():
-            self.lblLogo.setStyleSheet(f"image: url({logo_path});")
+        logo_path = self._config.resource_path("Immagini", "Logo-Jorgian-Development.png")
+        if logo_path.is_file():
+            self.lblLogo.setStyleSheet(f'image: url("{logo_path.as_posix()}");')
 
     def _configure_tables(self) -> None:
         for table in (self.tableFarmaci, self.tableAnalisi, self.tableVisite):
@@ -314,7 +314,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def _on_configura_email(self) -> None:
         env_path = self._config.base_dir / ".env"
         current = load_smtp_settings(env_path)
-        ui_path = self._config.base_dir / "ui" / "credenziali-smtp.ui"
+        ui_path = self._config.resource_path("ui", "credenziali-smtp.ui")
         try:
             dialog = SmtpCredentialsDialog(ui_path=ui_path, current_user=current.user, parent=self)
         except FileNotFoundError as exc:

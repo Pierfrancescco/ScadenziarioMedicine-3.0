@@ -131,6 +131,15 @@ class AnalisiStorageTests(unittest.TestCase):
         d2, rd2 = self.service.add_or_replace_distretto("Cardiovascolare", "Cuore")
         self.assertEqual((d2, rd2), ("Cuore", "Cuore e Pericardio"))
 
+    def test_titolare_analisi_pdf_dir_per_user(self) -> None:
+        self.assertEqual(self.service.get_titolare_pdf_dir("Mario Rossi"), "")
+        self.service.set_titolare_pdf_dir("Mario Rossi", "D:/Analisi/Mario")
+        self.service.set_titolare_pdf_dir("Anna Bianchi", "D:/Analisi/Anna")
+        self.assertEqual(self.service.get_titolare_pdf_dir("Mario Rossi"), "D:/Analisi/Mario")
+        self.assertEqual(self.service.get_titolare_pdf_dir("Anna Bianchi"), "D:/Analisi/Anna")
+        with self.assertRaises(ValueError):
+            self.service.set_titolare_pdf_dir("  ", "D:/Analisi/Mario")
+
 
 if __name__ == "__main__":
     unittest.main()

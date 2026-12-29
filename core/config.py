@@ -4,10 +4,26 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def runtime_base_dir() -> Path:
+    """Restituisce la cartella operativa: quella dell'.exe se frozen, altrimenti la root del progetto."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return _PROJECT_ROOT
+
+
+def bundle_dir() -> Path:
+    """Restituisce la directory delle risorse integrate da PyInstaller (_MEIPASS) o la root del progetto."""
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        return Path(meipass).resolve()
+    return _PROJECT_ROOT
 
 
 @dataclass(frozen=True)
@@ -20,6 +36,16 @@ class AppConfig:
     pdf_dir: Path
     backup_dir: Path
     log_dir: Path
+
+    def resource_path(self, *parts: str) -> Path:
+        """Risolve una risorsa (es. ui/*.ui, Immagini/*) cercando prima accanto all'.exe, poi nel bundle."""
+        local_candidate = self.base_dir.joinpath(*parts)
+        if local_candidate.exists():
+            return local_candidate
+        bundled = bundle_dir().joinpath(*parts)
+        if bundled.exists():
+            return bundled
+        return local_candidate
 
     def ensure_directories(self) -> None:
         """Crea le cartelle operative mancanti in modo sicuro."""
@@ -36,7 +62,7 @@ def _resolve_path(base_dir: Path, raw_value: str) -> Path:
 
 def load_config(config_path: Path | None = None, base_dir: Path | None = None) -> AppConfig:
     """Carica la configurazione da JSON (config.json o config.example.json) e override env."""
-    root = (base_dir or _PROJECT_ROOT).resolve()
+    root = (base_dir or runtime_base_dir()).resolve()
     defaults = {
         "db_path": "Sqlite/scadenziario.db",
         "csv_dir": "csv",

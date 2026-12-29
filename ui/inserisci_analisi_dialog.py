@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime
+from pathlib import Path
 
 from PyQt6 import QtCore, QtWidgets
 
@@ -10,7 +12,9 @@ from core.analisi_services import AnalisiService
 from core.attachments import archive_pdf
 from core.config import AppConfig
 from core.models import AnalisiDTO
-from ui.ui_loader import browse_pdf_file, load_ui_safe
+from ui.ui_loader import TitolareFolderController, browse_pdf_file, load_ui_safe
+
+logger = logging.getLogger(__name__)
 
 
 class InserisciAnalisiDialog(QtWidgets.QDialog):
@@ -28,9 +32,20 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
         self._config = config
         self._analisi_to_edit = analisi_to_edit
 
-        ui_path = self._config.base_dir / "ui" / "inserisci-analisi.ui"
+        ui_path = self._config.resource_path("ui", "inserisci-analisi.ui")
         load_ui_safe(ui_path, self)
 
+        self._folder_ctrl = TitolareFolderController(
+            parent=self,
+            combo_titolari=self.comboBoxTitolari,
+            line_edit=self.lineEditCartellaTitolare,
+            button_choose=self.buttonCartellaTitolare,
+            button_cancel=self.buttonAnnulla,
+            getter=self._service.get_titolare_pdf_dir,
+            setter=self._service.set_titolare_pdf_dir,
+            fallback_browse_root=self._config.base_dir,
+            section_label="analisi",
+        )
         self._init_fields()
         self._connect_signals()
         if self._analisi_to_edit is not None:
@@ -52,6 +67,7 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
         today = QtCore.QDate.currentDate()
         self.dateEditPrescrizione.setDate(today)
         self.dateTimeEditAppuntamento.setDateTime(QtCore.QDateTime.currentDateTime())
+        self._folder_ctrl.sync()
 
     def _reload_distretti(self, macro_area: str) -> None:
         current = self.comboBoxSpecifico.currentText()
@@ -170,11 +186,14 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
                 f"Nuovo distretto '{saved}' inserito correttamente.",
             )
 
+    def _resolve_pdf_start_dir(self, subfolder: str) -> Path:
+        return self._folder_ctrl.resolve_start_dir(self._config.pdf_dir / subfolder)
+
     def _browse_pdf(self, target_edit: QtWidgets.QLineEdit, subfolder: str) -> None:
         browse_pdf_file(
             self,
             target_edit,
-            self._config.pdf_dir / subfolder,
+            self._resolve_pdf_start_dir(subfolder),
             f"Seleziona PDF ({subfolder})",
         )
 
@@ -184,6 +203,7 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
         self.buttonInserisci.setText("Salva modifiche")
 
         self.comboBoxTitolari.setCurrentText(analisi.titolare)
+        self._folder_ctrl.sync()
         self.comboBoxEsami.setCurrentText(analisi.esame)
         self.comboBoxZone.blockSignals(True)
         self.comboBoxZone.setCurrentText(analisi.zona)

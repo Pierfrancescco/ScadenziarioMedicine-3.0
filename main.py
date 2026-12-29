@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import ctypes
 import logging
 import sys
 from pathlib import Path
 from types import TracebackType
 
-from PyQt6 import QtWidgets
+from PyQt6 import QtGui, QtWidgets
 
 from core.analisi_services import AnalisiService
 from core.config import load_config
@@ -23,14 +24,26 @@ from ui.main_window import MainWindow
 def _setup_logging(log_dir: Path) -> None:
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "app.log"
+    handlers: list[logging.Handler] = [logging.FileHandler(log_file, encoding="utf-8")]
+    if sys.stderr is not None:
+        handlers.append(logging.StreamHandler(sys.stderr))
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-        handlers=[
-            logging.FileHandler(log_file, encoding="utf-8"),
-            logging.StreamHandler(sys.stderr),
-        ],
+        handlers=handlers,
     )
+
+
+def _set_windows_app_id() -> None:
+    """Imposta l'AppUserModelID su Windows affinché la taskbar usi Caduceo.ico."""
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "JorgianDevelopment.ScadenziarioSalute.3.0"
+        )
+    except Exception as exc:
+        logging.debug("Impossibile impostare AppUserModelID Windows: %s", exc)
 
 
 def _install_exception_hook() -> None:
@@ -54,6 +67,7 @@ def _install_exception_hook() -> None:
 
 
 def main() -> int:
+    _set_windows_app_id()
     app = QtWidgets.QApplication(sys.argv)
     _install_exception_hook()
 
@@ -61,6 +75,9 @@ def main() -> int:
         cfg = load_config()
         cfg.ensure_directories()
         _setup_logging(cfg.log_dir)
+        ico_path = cfg.resource_path("Immagini", "Icone", "Caduceo.ico")
+        if ico_path.is_file():
+            app.setWindowIcon(QtGui.QIcon(str(ico_path)))
         init_database(cfg.db_path)
         service = FarmaciService(PeeweeFarmaciRepository())
         analisi_service = AnalisiService(PeeweeAnalisiRepository())

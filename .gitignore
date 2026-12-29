@@ -26,6 +26,9 @@ logs/
 csv/
 pdf/
 
-# File di sistema / IDE
+# File di sistema / IDE / Build PyInstaller
 .DS_Store
 Thumbs.db
+build/
+dist/
+*.spec

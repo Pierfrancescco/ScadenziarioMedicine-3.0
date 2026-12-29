@@ -209,6 +209,23 @@ class FarmaciStorageTests(unittest.TestCase):
         self.assertIsNotNone(bk)
         self.assertTrue(bk.is_file())  # type: ignore[union-attr]
 
+    def test_titolare_pdf_dir_per_user(self) -> None:
+        dir_a = self.tmp_dir / "esterne" / "mario"
+        dir_b = self.tmp_dir / "esterne" / "anna"
+        dir_a.mkdir(parents=True)
+        dir_b.mkdir(parents=True)
+
+        self.assertEqual(self.service.get_titolare_pdf_dir("Mario Rossi"), "")
+        self.service.set_titolare_pdf_dir("Mario Rossi", str(dir_a))
+        self.service.set_titolare_pdf_dir("Anna Bianchi", str(dir_b))
+
+        self.assertEqual(self.service.get_titolare_pdf_dir("Mario Rossi"), str(dir_a))
+        self.assertEqual(self.service.get_titolare_pdf_dir("Anna Bianchi"), str(dir_b))
+        self.assertEqual(self.service.get_titolare_pdf_dir("Nuovo Utente"), "")
+
+        with self.assertRaises(ValueError):
+            self.service.set_titolare_pdf_dir("   ", str(dir_a))
+
 
 if __name__ == "__main__":
     unittest.main()

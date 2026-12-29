@@ -256,6 +256,13 @@ QPushButton#buttonElimina:hover {
    </item>
   </layout>
  </widget>
+ <tabstops>
+  <tabstop>tableWidgetElencoFarmaci</tabstop>
+  <tabstop>buttonToggleIgnore</tabstop>
+  <tabstop>buttonElimina</tabstop>
+  <tabstop>buttonModifica</tabstop>
+  <tabstop>buttonEsci</tabstop>
+ </tabstops>
  <resources />
  <connections />
 </ui>

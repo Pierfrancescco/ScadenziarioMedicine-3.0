@@ -40,6 +40,24 @@ class PeeweeVisiteRepository:
     def list_titolari(self) -> list[str]:
         return [t.nome for t in Titolare.select().order_by(Titolare.nome)]
 
+    def get_titolare_pdf_dir(self, titolare: str) -> str:
+        clean = titolare.strip()
+        if not clean:
+            return ""
+        row = Titolare.get_or_none(Titolare.nome == clean)
+        return (row.cartella_visite_pdf or "").strip() if row is not None else ""
+
+    def set_titolare_pdf_dir(self, titolare: str, folder: str) -> str:
+        clean_name = titolare.strip()
+        if not clean_name:
+            raise ValueError("Seleziona o inserisci prima il nome del titolare.")
+        clean_folder = folder.strip()
+        with db.atomic():
+            row = _get_or_create_titolare(clean_name)
+            row.cartella_visite_pdf = clean_folder
+            row.save()
+            return row.cartella_visite_pdf
+
     def list_specialita(self) -> list[str]:
         return [s.nome for s in Specialita.select().order_by(Specialita.nome)]
 
