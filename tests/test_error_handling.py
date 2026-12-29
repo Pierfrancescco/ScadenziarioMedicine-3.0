@@ -174,6 +174,38 @@ class ErrorHandlingAndAttachmentsTests(unittest.TestCase):
             local_ui.write_text("<ui/>", encoding="utf-8")
             self.assertEqual(cfg.resource_path("ui", "main.ui"), local_ui)
 
+    def test_task_scheduler_command_for_python_and_frozen(self) -> None:
+        import sys
+        from unittest.mock import patch
+
+        from core.task_scheduler import (
+            build_notification_command,
+            ensure_notification_task_registered,
+        )
+
+        # Modalità Python (venv)
+        fake_pyw = self.tmp_dir / ".venv" / "Scripts" / "pythonw.exe"
+        fake_pyw.parent.mkdir(parents=True)
+        fake_pyw.write_bytes(b"")
+        with patch.object(sys, "frozen", False, create=True):
+            exe, args = build_notification_command(self.tmp_dir)
+            self.assertEqual(Path(exe), fake_pyw)
+            self.assertIn("notify_expirations.py", args)
+
+        # Modalità frozen (.exe)
+        fake_exe = self.tmp_dir / "ScadenziarioSalute.exe"
+        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", str(fake_exe)):
+            exe, args = build_notification_command(self.tmp_dir)
+            self.assertEqual(Path(exe), fake_exe.resolve())
+            self.assertEqual(args, "--notify-only")
+
+        # Se il task risulta già registrato, non esegue alcuna nuova registrazione
+        with patch("core.task_scheduler.is_notification_task_registered", return_value=True), patch(
+            "core.task_scheduler.subprocess.run"
+        ) as mock_run:
+            self.assertTrue(ensure_notification_task_registered(self.tmp_dir))
+            mock_run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

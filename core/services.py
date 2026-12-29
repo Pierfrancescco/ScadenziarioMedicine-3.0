@@ -73,6 +73,10 @@ class FarmaciService:
     def __init__(self, repository: FarmaciRepository) -> None:
         self._repo = repository
 
+    @property
+    def repository(self) -> FarmaciRepository:
+        return self._repo
+
     def list_titolari(self) -> list[str]:
         return self._repo.list_titolari()
 

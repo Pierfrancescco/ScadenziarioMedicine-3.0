@@ -121,6 +121,10 @@ class AnalisiService:
     def __init__(self, repository: AnalisiRepository) -> None:
         self._repo = repository
 
+    @property
+    def repository(self) -> AnalisiRepository:
+        return self._repo
+
     def list_titolari(self) -> list[str]:
         return self._repo.list_titolari()
 

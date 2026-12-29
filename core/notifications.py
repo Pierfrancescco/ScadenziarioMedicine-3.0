@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import logging
 import os
+import smtplib
+import ssl
 from dataclasses import dataclass
 from datetime import date, timedelta
+from email.message import EmailMessage
 from pathlib import Path
 from typing import Protocol
 
@@ -176,6 +179,37 @@ class EmailSender(Protocol):
     """Astrazione per l'invio email (utile per test senza SMTP reale)."""
 
     def send(self, subject: str, body: str, recipient: str) -> None: ...
+
+
+class GmailSmtpSender:
+    """Invia email tramite SMTP SSL (es. smtp.gmail.com:465) con timeout esplicito."""
+
+    def __init__(self, settings: SmtpSettings, timeout: int = 30) -> None:
+        self._settings = settings
+        self._timeout = timeout
+
+    def send(self, subject: str, body: str, recipient: str) -> None:
+        if not self._settings.user or not self._settings.app_password:
+            raise RuntimeError(
+                "Credenziali SMTP mancanti: configura SMTP_USER e SMTP_APP_PASSWORD nel file .env."
+            )
+        if not recipient.strip():
+            raise ValueError("Nessun indirizzo email destinatario configurato.")
+        msg = EmailMessage()
+        msg["Subject"] = subject
+        msg["From"] = self._settings.user
+        msg["To"] = recipient.strip()
+        msg.set_content(body)
+
+        context = ssl.create_default_context()
+        with smtplib.SMTP_SSL(
+            self._settings.host,
+            self._settings.port,
+            timeout=self._timeout,
+            context=context,
+        ) as server:
+            server.login(self._settings.user, self._settings.app_password)
+            server.send_message(msg)
 
 
 class NotificationService:

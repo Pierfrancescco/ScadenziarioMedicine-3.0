@@ -3,17 +3,26 @@
 from __future__ import annotations
 
 import logging
+import threading
 from datetime import date, datetime
 from pathlib import Path
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 
+from core.analisi_notifications import AnalisiNotificationService
 from core.analisi_services import AnalisiService
 from core.config import AppConfig
 from core.ignore_list import load_ignored_farmaci
 from core.models import AnalisiDTO, RicettaDTO, VisitaDTO
-from core.notifications import load_smtp_settings, save_smtp_credentials
+from core.notifications import (
+    GmailSmtpSender,
+    NotificationService,
+    load_smtp_settings,
+    save_smtp_credentials,
+)
 from core.services import FarmaciService
+from core.task_scheduler import ensure_notification_task_registered
+from core.visite_notifications import VisiteNotificationService
 from core.visite_services import VisiteService
 from ui.inserisci_analisi_dialog import InserisciAnalisiDialog
 from ui.inserisci_ricetta_dialog import InserisciRicettaDialog
@@ -83,6 +92,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._ricette_by_id: dict[int, RicettaDTO] = {}
         self._analisi_by_id: dict[int, AnalisiDTO] = {}
         self._visite_by_id: dict[int, VisitaDTO] = {}
+        self._notify_lock = threading.Lock()
 
         ui_path = self._config.resource_path("ui", "main.ui")
         load_ui_safe(ui_path, self)
@@ -96,6 +106,66 @@ class MainWindow(QtWidgets.QMainWindow):
         self.refresh_farmaci()
         self.refresh_analisi()
         self.refresh_visite()
+        self._ensure_task_in_background()
+
+    def _ensure_task_in_background(self) -> None:
+        """Verifica in background che il task pianificato Windows alle 08:00 sia registrato."""
+        base_dir = self._config.base_dir
+        threading.Thread(
+            target=ensure_notification_task_registered,
+            args=(base_dir,),
+            daemon=True,
+            name="EnsureNotificationTask",
+        ).start()
+
+    def _trigger_background_notifications(self, section: str) -> None:
+        """Invia in background le notifiche dovute subito dopo un salvataggio, senza bloccare la GUI."""
+
+        def _worker() -> None:
+            with self._notify_lock:
+                try:
+                    smtp_cfg = load_smtp_settings(self._config.base_dir / ".env")
+                    if not smtp_cfg.user or not smtp_cfg.app_password:
+                        return
+                    recipient = self._service.get_notification_recipient(default=smtp_cfg.recipient)
+                    if not recipient.strip():
+                        return
+                    sender = GmailSmtpSender(smtp_cfg)
+                    if section == "analisi" and self._analisi_service is not None:
+                        due, _, _ = AnalisiNotificationService(
+                            repository=self._analisi_service.repository,
+                            sender=sender,
+                        ).notify_due_analisi(recipient=recipient)
+                        if due:
+                            logger.info("Email immediata Analisi inviata a %s (%d voci).", recipient, len(due))
+                    elif section == "visite" and self._visite_service is not None:
+                        due, _, _ = VisiteNotificationService(
+                            repository=self._visite_service.repository,
+                            sender=sender,
+                        ).notify_due_visite(recipient=recipient)
+                        if due:
+                            logger.info("Email immediata Visite inviata a %s (%d voci).", recipient, len(due))
+                    elif section == "farmaci":
+                        days_before = self._service.get_notification_days(default=smtp_cfg.days_before)
+                        ignored = load_ignored_farmaci(self._config.csv_dir / "farmaci-ignore.csv")
+                        due, _, _ = NotificationService(
+                            repository=self._service.repository,  # type: ignore[arg-type]
+                            sender=sender,
+                        ).notify_due_ricette(
+                            recipient=recipient,
+                            days_before=days_before,
+                            ignored_names=ignored,
+                        )
+                        if due:
+                            logger.info("Email immediata Farmaci inviata a %s (%d voci).", recipient, len(due))
+                except Exception as exc:
+                    logger.warning("Invio email immediato (%s) rinviato al task delle 08:00: %s", section, exc)
+
+        threading.Thread(
+            target=_worker,
+            daemon=True,
+            name=f"NotifyImmediate-{section}",
+        ).start()
 
     def _load_images(self) -> None:
         """Carica icona e immagini da disco o bundle (PyQt6 non usa .qrc compilati)."""
@@ -384,6 +454,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_farmaci()
+            self._trigger_background_notifications("farmaci")
 
     def _on_ritirato(self) -> None:
         dto = self._selected_ricetta()
@@ -470,6 +541,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_farmaci()
+            self._trigger_background_notifications("farmaci")
 
     def _on_analisi_inserisci(self) -> None:
         if self._analisi_service is None:
@@ -482,6 +554,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_analisi()
+            self._trigger_background_notifications("analisi")
 
     def _on_analisi_prescrizione(self) -> None:
         dto = self._selected_analisi()
@@ -517,6 +590,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_analisi()
+            self._trigger_background_notifications("analisi")
 
     def _on_analisi_elimina(self) -> None:
         if self._analisi_service is None:
@@ -609,6 +683,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_visite()
+            self._trigger_background_notifications("visite")
 
     def _on_visite_prescrizione(self) -> None:
         dto = self._selected_visita()
@@ -644,6 +719,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_visite()
+            self._trigger_background_notifications("visite")
 
     def _on_visite_elimina(self) -> None:
         if self._visite_service is None:

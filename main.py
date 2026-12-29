@@ -67,6 +67,11 @@ def _install_exception_hook() -> None:
 
 
 def main() -> int:
+    if "--notify-only" in sys.argv[1:]:
+        from notify_expirations import run_notifications
+
+        return run_notifications()
+
     _set_windows_app_id()
     app = QtWidgets.QApplication(sys.argv)
     _install_exception_hook()
