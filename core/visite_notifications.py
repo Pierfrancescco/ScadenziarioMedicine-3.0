@@ -36,7 +36,12 @@ def collect_due_visite_notifications(
             continue
 
         sent = parse_sent_tags(item.notifiche_inviate)
-        dove = f" presso {item.medico_struttura}" if item.medico_struttura.strip() else ""
+        parts: list[str] = []
+        if item.medico.strip():
+            parts.append(f"con {item.medico.strip()}")
+        if item.struttura.strip():
+            parts.append(f"presso {item.struttura.strip()}")
+        dove = f" {' '.join(parts)}" if parts else ""
 
         if item.annullata:
             if "annullata" not in sent:

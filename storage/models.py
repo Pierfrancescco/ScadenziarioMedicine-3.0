@@ -136,7 +136,8 @@ class Visita(BaseModel):
 
     titolare = ForeignKeyField(Titolare, backref="visite", on_delete="RESTRICT")
     specialita = ForeignKeyField(Specialita, backref="visite", on_delete="RESTRICT")
-    medico_struttura = CharField(default="", max_length=200)
+    medico = CharField(default="", max_length=160)
+    struttura = CharField(default="", max_length=200)
     motivo = CharField(default="", max_length=255)
     data_prescrizione = DateField(null=True)
     data_appuntamento = DateTimeField(null=True)

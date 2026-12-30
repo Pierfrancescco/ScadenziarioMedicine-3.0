@@ -54,7 +54,8 @@ class VisiteTests(unittest.TestCase):
             VisitaDTO(
                 titolare="Mario Rossi",
                 specialita="Cardiologia",
-                medico_struttura="Dott. Bianchi - Policlinico",
+                medico="Dott. Bianchi",
+                struttura="Policlinico",
                 motivo="Controllo annuale",
                 data_prescrizione=date(2026, 12, 1),
                 data_appuntamento=None,
@@ -63,6 +64,7 @@ class VisiteTests(unittest.TestCase):
         items1, _, body1 = self.notifier.notify_due_visite("test@example.com", today=date(2026, 12, 2))
         self.assertEqual([i.tag for i in items1], ["da_prenotare"])
         self.assertIn("VISITA DA PRENOTARE", body1)
+        self.assertIn("con Dott. Bianchi presso Policlinico", body1)
 
         # Fissa appuntamento al 15 febbraio 2027 ore 10:15
         self.service.update_visita(
@@ -70,7 +72,8 @@ class VisiteTests(unittest.TestCase):
                 id=v.id,
                 titolare="Mario Rossi",
                 specialita="Cardiologia",
-                medico_struttura="Dott. Bianchi - Policlinico",
+                medico="Dott. Bianchi",
+                struttura="Policlinico",
                 motivo="Controllo annuale",
                 data_prescrizione=date(2026, 12, 1),
                 data_appuntamento=datetime(2027, 2, 15, 10, 15),
@@ -84,7 +87,7 @@ class VisiteTests(unittest.TestCase):
 
         # Annullamento su una nuova visita
         v2 = self.service.create_visita(
-            VisitaDTO("Anna", "Oculistica", "Studio", "Controllo", date(2026, 12, 1), datetime(2027, 1, 20, 9, 0), annullata=True)
+            VisitaDTO("Anna", "Oculistica", "Dott. Verdi", "Studio", "Controllo", date(2026, 12, 1), datetime(2027, 1, 20, 9, 0), annullata=True)
         )
         self.assertEqual([i.tag for i in self.notifier.notify_due_visite("t@e.com", today=date(2027, 1, 10))[0]], ["annullata"])
         self.assertEqual(self.notifier.notify_due_visite("t@e.com", today=date(2027, 1, 15))[0], [])
@@ -94,8 +97,8 @@ class VisiteTests(unittest.TestCase):
         csv_path = Path(self._tmp.name) / "visite.csv"
         csv_path.write_text(
             ",".join(VISITE_HEADER) + "\n"
-            'Mario Rossi,Diabetologia,,"Diabete (Glicemia, Curve)",08/05/2026,,v1.pdf,,No\n'
-            "Mario Rossi,Cardiologia,,Cuore,10/09/2026,17/09/2026 11:30,v2.pdf,,No\n",
+            'Mario Rossi,Diabetologia,,,"Diabete (Glicemia, Curve)",08/05/2026,,v1.pdf,,No\n'
+            "Mario Rossi,Cardiologia,Dott. Rossi,Policlinico,Cuore,10/09/2026,17/09/2026 11:30,v2.pdf,,No\n",
             encoding="utf-8",
         )
         s1 = import_visite(csv_path)

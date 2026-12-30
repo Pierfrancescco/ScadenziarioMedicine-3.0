@@ -122,7 +122,8 @@ class InserisciVisitaDialog(QtWidgets.QDialog):
         self.comboBoxTitolari.setCurrentText(visita.titolare)
         self._folder_ctrl.sync()
         self.comboBoxSpecialita.setCurrentText(visita.specialita)
-        self.lineEditMedico.setText(visita.medico_struttura)
+        self.lineEditMedico.setText(visita.medico)
+        self.lineEditStruttura.setText(visita.struttura)
         self.lineEditMotivo.setText(visita.motivo)
 
         if visita.data_prescrizione is not None:
@@ -174,7 +175,8 @@ class InserisciVisitaDialog(QtWidgets.QDialog):
             id=self._visita_to_edit.id if self._visita_to_edit is not None else None,
             titolare=self.comboBoxTitolari.currentText().strip(),
             specialita=self.comboBoxSpecialita.currentText().strip(),
-            medico_struttura=self.lineEditMedico.text().strip(),
+            medico=self.lineEditMedico.text().strip(),
+            struttura=self.lineEditStruttura.text().strip(),
             motivo=self.lineEditMotivo.text().strip(),
             data_prescrizione=data_prescr,
             data_appuntamento=data_app,

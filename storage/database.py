@@ -74,6 +74,30 @@ def _ensure_schema_migrations() -> None:
     if "notifiche_inviate" not in analisi_cols:
         db.execute_sql("ALTER TABLE analisi ADD COLUMN notifiche_inviate VARCHAR(255) NOT NULL DEFAULT '';")
 
+    visite_cols = {row[1] for row in db.execute_sql("PRAGMA table_info(visite);").fetchall()}
+    if "medico" not in visite_cols:
+        db.execute_sql("ALTER TABLE visite ADD COLUMN medico VARCHAR(160) NOT NULL DEFAULT '';")
+    if "struttura" not in visite_cols:
+        db.execute_sql("ALTER TABLE visite ADD COLUMN struttura VARCHAR(200) NOT NULL DEFAULT '';")
+    if "medico_struttura" in visite_cols:
+        legacy_rows = db.execute_sql(
+            "SELECT id, medico_struttura FROM visite "
+            "WHERE TRIM(COALESCE(medico_struttura, '')) != '' "
+            "AND TRIM(COALESCE(medico, '')) = '' "
+            "AND TRIM(COALESCE(struttura, '')) = '';"
+        ).fetchall()
+        for row_id, raw_val in legacy_rows:
+            text = str(raw_val).strip()
+            if " - " in text:
+                med, strut = [p.strip() for p in text.split(" - ", 1)]
+            else:
+                med, strut = text, ""
+            db.execute_sql(
+                "UPDATE visite SET medico = ?, struttura = ? WHERE id = ?;",
+                (med, strut, row_id),
+            )
+        db.execute_sql("ALTER TABLE visite DROP COLUMN medico_struttura;")
+
 
 def backup_database(db_path: Path, backup_dir: Path) -> Path | None:
     """Crea una copia di backup consistente (WAL-safe) del file SQLite tramite SQLite Backup API."""

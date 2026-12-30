@@ -26,7 +26,8 @@ ANALISI_HEADER = [
 VISITE_HEADER = [
     "titolare",
     "specialita",
-    "medico_struttura",
+    "medico",
+    "struttura",
     "motivo",
     "data_prescrizione",
     "data_appuntamento",
@@ -285,23 +286,44 @@ def import_visite(csv_path: Path) -> ImportStats:
         return stats
 
     header = _normalize_header(rows[0])
-    start_idx = 1 if header[:2] == ["titolare", "specialita"] else 0
+    has_header = header[:2] == ["titolare", "specialita"]
+    start_idx = 1 if has_header else 0
+    is_legacy_9col = has_header and "medico_struttura" in header
 
     with db.atomic():
         for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
             stats.processed += 1
-            padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
-            (
-                titolare_nome,
-                specialita_nome,
-                medico_struttura,
-                motivo,
-                data_prescr_raw,
-                data_app_raw,
-                prescrizione_pdf,
-                referto_pdf,
-                annullata_raw,
-            ) = padded[:9]
+            if is_legacy_9col:
+                padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
+                (
+                    titolare_nome,
+                    specialita_nome,
+                    medico_struttura,
+                    motivo,
+                    data_prescr_raw,
+                    data_app_raw,
+                    prescrizione_pdf,
+                    referto_pdf,
+                    annullata_raw,
+                ) = padded[:9]
+                if " - " in medico_struttura:
+                    medico, struttura = [p.strip() for p in medico_struttura.split(" - ", 1)]
+                else:
+                    medico, struttura = medico_struttura, ""
+            else:
+                padded = [c.strip() for c in row] + [""] * max(0, 10 - len(row))
+                (
+                    titolare_nome,
+                    specialita_nome,
+                    medico,
+                    struttura,
+                    motivo,
+                    data_prescr_raw,
+                    data_app_raw,
+                    prescrizione_pdf,
+                    referto_pdf,
+                    annullata_raw,
+                ) = padded[:10]
 
             if not titolare_nome or not specialita_nome:
                 stats.skipped += 1
@@ -323,7 +345,8 @@ def import_visite(csv_path: Path) -> ImportStats:
             _, created = Visita.get_or_create(
                 titolare=titolare_obj,
                 specialita=spec_obj,
-                medico_struttura=medico_struttura,
+                medico=medico,
+                struttura=struttura,
                 motivo=motivo,
                 data_prescrizione=data_prescr,
                 data_appuntamento=data_app,
@@ -513,23 +536,44 @@ def import_visite(csv_path: Path) -> ImportStats:
         return stats
 
     header = _normalize_header(rows[0])
-    start_idx = 1 if header[:2] == ["titolare", "specialita"] else 0
+    has_header = header[:2] == ["titolare", "specialita"]
+    start_idx = 1 if has_header else 0
+    is_legacy_9col = has_header and "medico_struttura" in header
 
     with db.atomic():
         for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
             stats.processed += 1
-            padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
-            (
-                titolare_nome,
-                specialita_nome,
-                medico_struttura,
-                motivo,
-                data_prescr_raw,
-                data_app_raw,
-                prescrizione_pdf,
-                referto_pdf,
-                annullata_raw,
-            ) = padded[:9]
+            if is_legacy_9col:
+                padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
+                (
+                    titolare_nome,
+                    specialita_nome,
+                    medico_struttura,
+                    motivo,
+                    data_prescr_raw,
+                    data_app_raw,
+                    prescrizione_pdf,
+                    referto_pdf,
+                    annullata_raw,
+                ) = padded[:9]
+                if " - " in medico_struttura:
+                    medico, struttura = [p.strip() for p in medico_struttura.split(" - ", 1)]
+                else:
+                    medico, struttura = medico_struttura, ""
+            else:
+                padded = [c.strip() for c in row] + [""] * max(0, 10 - len(row))
+                (
+                    titolare_nome,
+                    specialita_nome,
+                    medico,
+                    struttura,
+                    motivo,
+                    data_prescr_raw,
+                    data_app_raw,
+                    prescrizione_pdf,
+                    referto_pdf,
+                    annullata_raw,
+                ) = padded[:10]
 
             if not titolare_nome or not specialita_nome:
                 stats.skipped += 1
@@ -551,7 +595,8 @@ def import_visite(csv_path: Path) -> ImportStats:
             _, created = Visita.get_or_create(
                 titolare=titolare_obj,
                 specialita=spec_obj,
-                medico_struttura=medico_struttura,
+                medico=medico,
+                struttura=struttura,
                 motivo=motivo,
                 data_prescrizione=data_prescr,
                 data_appuntamento=data_app,
@@ -781,23 +826,44 @@ def import_visite(csv_path: Path) -> ImportStats:
         return stats
 
     header = _normalize_header(rows[0])
-    start_idx = 1 if header[:2] == ["titolare", "specialita"] else 0
+    has_header = header[:2] == ["titolare", "specialita"]
+    start_idx = 1 if has_header else 0
+    is_legacy_9col = has_header and "medico_struttura" in header
 
     with db.atomic():
         for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
             stats.processed += 1
-            padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
-            (
-                titolare_nome,
-                specialita_nome,
-                medico_struttura,
-                motivo,
-                data_prescr_raw,
-                data_app_raw,
-                prescrizione_pdf,
-                referto_pdf,
-                annullata_raw,
-            ) = padded[:9]
+            if is_legacy_9col:
+                padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
+                (
+                    titolare_nome,
+                    specialita_nome,
+                    medico_struttura,
+                    motivo,
+                    data_prescr_raw,
+                    data_app_raw,
+                    prescrizione_pdf,
+                    referto_pdf,
+                    annullata_raw,
+                ) = padded[:9]
+                if " - " in medico_struttura:
+                    medico, struttura = [p.strip() for p in medico_struttura.split(" - ", 1)]
+                else:
+                    medico, struttura = medico_struttura, ""
+            else:
+                padded = [c.strip() for c in row] + [""] * max(0, 10 - len(row))
+                (
+                    titolare_nome,
+                    specialita_nome,
+                    medico,
+                    struttura,
+                    motivo,
+                    data_prescr_raw,
+                    data_app_raw,
+                    prescrizione_pdf,
+                    referto_pdf,
+                    annullata_raw,
+                ) = padded[:10]
 
             if not titolare_nome or not specialita_nome:
                 stats.skipped += 1
@@ -819,7 +885,8 @@ def import_visite(csv_path: Path) -> ImportStats:
             _, created = Visita.get_or_create(
                 titolare=titolare_obj,
                 specialita=spec_obj,
-                medico_struttura=medico_struttura,
+                medico=medico,
+                struttura=struttura,
                 motivo=motivo,
                 data_prescrizione=data_prescr,
                 data_appuntamento=data_app,

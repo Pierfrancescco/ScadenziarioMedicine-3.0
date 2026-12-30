@@ -23,7 +23,8 @@ def _visita_to_dto(row: Visita) -> VisitaDTO:
         id=row.id,
         titolare=row.titolare.nome,
         specialita=row.specialita.nome,
-        medico_struttura=row.medico_struttura,
+        medico=row.medico,
+        struttura=row.struttura,
         motivo=row.motivo,
         data_prescrizione=row.data_prescrizione,
         data_appuntamento=row.data_appuntamento,
@@ -93,7 +94,8 @@ class PeeweeVisiteRepository:
             row = Visita.create(
                 titolare=_get_or_create_titolare(visita.titolare),
                 specialita=_get_or_create_specialita(visita.specialita),
-                medico_struttura=visita.medico_struttura.strip(),
+                medico=visita.medico.strip(),
+                struttura=visita.struttura.strip(),
                 motivo=visita.motivo.strip(),
                 data_prescrizione=visita.data_prescrizione,
                 data_appuntamento=visita.data_appuntamento,
@@ -119,7 +121,8 @@ class PeeweeVisiteRepository:
 
             row.titolare = _get_or_create_titolare(visita.titolare)
             row.specialita = _get_or_create_specialita(visita.specialita)
-            row.medico_struttura = visita.medico_struttura.strip()
+            row.medico = visita.medico.strip()
+            row.struttura = visita.struttura.strip()
             row.motivo = visita.motivo.strip()
             row.data_prescrizione = visita.data_prescrizione
             row.data_appuntamento = visita.data_appuntamento

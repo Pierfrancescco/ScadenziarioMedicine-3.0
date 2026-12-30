@@ -67,7 +67,8 @@ class VisitaDTO:
 
     titolare: str
     specialita: str
-    medico_struttura: str
+    medico: str
+    struttura: str
     motivo: str
     data_prescrizione: date | None
     data_appuntamento: datetime | None

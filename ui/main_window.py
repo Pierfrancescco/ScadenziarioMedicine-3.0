@@ -642,7 +642,8 @@ class MainWindow(QtWidgets.QMainWindow):
             values = [
                 item.titolare,
                 item.specialita,
-                item.medico_struttura,
+                item.medico,
+                item.struttura,
                 item.motivo,
                 _fmt_date(item.data_prescrizione),
                 _fmt_datetime(item.data_appuntamento),
