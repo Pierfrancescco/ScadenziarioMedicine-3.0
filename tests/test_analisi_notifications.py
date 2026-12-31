@@ -57,6 +57,7 @@ class AnalisiNotificationsTests(unittest.TestCase):
                 esame="Risonanza Magnetica",
                 zona="Arti Superiori",
                 specifico="Spalla",
+                struttura="Policlinico",
                 data_prescrizione=date(2026, 12, 1),
                 data_appuntamento=app_dt,
                 esito="",
@@ -65,6 +66,7 @@ class AnalisiNotificationsTests(unittest.TestCase):
         items2, _, body2 = self.service.notify_due_analisi("test@example.com", today=date(2026, 12, 10))
         self.assertEqual([i.tag for i in items2], ["conferma"])
         self.assertIn("15 febbraio 2027 alle ore 09:30", body2)
+        self.assertIn("presso Policlinico", body2)
 
         # 3. 30 giorni prima -> 30g
         items3, _, _ = self.service.notify_due_analisi("test@example.com", today=date(2027, 1, 16))

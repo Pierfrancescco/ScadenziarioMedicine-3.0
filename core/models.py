@@ -58,6 +58,7 @@ class AnalisiDTO:
     esito: str = ""
     annullata: bool = False
     notifiche_inviate: str = ""
+    struttura: str = ""
     id: int | None = None
 
 

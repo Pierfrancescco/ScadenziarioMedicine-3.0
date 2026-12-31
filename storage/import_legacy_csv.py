@@ -19,6 +19,7 @@ ANALISI_HEADER = [
     "esame",
     "zona",
     "specifico",
+    "struttura",
     "data_prescrizione",
     "data_appuntamento",
     "esito",
@@ -219,22 +220,39 @@ def import_analisi(csv_path: Path) -> ImportStats:
         return stats
 
     header = _normalize_header(rows[0])
-    start_idx = 1 if header[:2] == ["titolare", "prescrizione"] else 0
+    has_header = header[:2] == ["titolare", "prescrizione"]
+    start_idx = 1 if has_header else 0
+    has_struttura = has_header and "struttura" in header
 
     with db.atomic():
         for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
             stats.processed += 1
-            padded = [c.strip() for c in row] + [""] * max(0, 8 - len(row))
-            (
-                titolare_nome,
-                prescrizione_pdf,
-                esame_nome,
-                zona_macro,
-                specifico,
-                data_prescr_raw,
-                data_app_raw,
-                esito_pdf,
-            ) = padded[:8]
+            if has_struttura:
+                padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
+                (
+                    titolare_nome,
+                    prescrizione_pdf,
+                    esame_nome,
+                    zona_macro,
+                    specifico,
+                    struttura,
+                    data_prescr_raw,
+                    data_app_raw,
+                    esito_pdf,
+                ) = padded[:9]
+            else:
+                padded = [c.strip() for c in row] + [""] * max(0, 8 - len(row))
+                (
+                    titolare_nome,
+                    prescrizione_pdf,
+                    esame_nome,
+                    zona_macro,
+                    specifico,
+                    data_prescr_raw,
+                    data_app_raw,
+                    esito_pdf,
+                ) = padded[:8]
+                struttura = ""
 
             if not titolare_nome or not esame_nome:
                 stats.skipped += 1
@@ -264,6 +282,7 @@ def import_analisi(csv_path: Path) -> ImportStats:
                 esame=esame_obj,
                 zona=zona_obj,
                 specifico=specifico,
+                struttura=struttura,
                 data_prescrizione=data_prescr,
                 data_appuntamento=data_app,
                 esito=esito_pdf,
@@ -469,22 +488,39 @@ def import_analisi(csv_path: Path) -> ImportStats:
         return stats
 
     header = _normalize_header(rows[0])
-    start_idx = 1 if header[:2] == ["titolare", "prescrizione"] else 0
+    has_header = header[:2] == ["titolare", "prescrizione"]
+    start_idx = 1 if has_header else 0
+    has_struttura = has_header and "struttura" in header
 
     with db.atomic():
         for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
             stats.processed += 1
-            padded = [c.strip() for c in row] + [""] * max(0, 8 - len(row))
-            (
-                titolare_nome,
-                prescrizione_pdf,
-                esame_nome,
-                zona_macro,
-                specifico,
-                data_prescr_raw,
-                data_app_raw,
-                esito_pdf,
-            ) = padded[:8]
+            if has_struttura:
+                padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
+                (
+                    titolare_nome,
+                    prescrizione_pdf,
+                    esame_nome,
+                    zona_macro,
+                    specifico,
+                    struttura,
+                    data_prescr_raw,
+                    data_app_raw,
+                    esito_pdf,
+                ) = padded[:9]
+            else:
+                padded = [c.strip() for c in row] + [""] * max(0, 8 - len(row))
+                (
+                    titolare_nome,
+                    prescrizione_pdf,
+                    esame_nome,
+                    zona_macro,
+                    specifico,
+                    data_prescr_raw,
+                    data_app_raw,
+                    esito_pdf,
+                ) = padded[:8]
+                struttura = ""
 
             if not titolare_nome or not esame_nome:
                 stats.skipped += 1
@@ -514,6 +550,7 @@ def import_analisi(csv_path: Path) -> ImportStats:
                 esame=esame_obj,
                 zona=zona_obj,
                 specifico=specifico,
+                struttura=struttura,
                 data_prescrizione=data_prescr,
                 data_appuntamento=data_app,
                 esito=esito_pdf,
@@ -759,22 +796,39 @@ def import_analisi(csv_path: Path) -> ImportStats:
         return stats
 
     header = _normalize_header(rows[0])
-    start_idx = 1 if header[:2] == ["titolare", "prescrizione"] else 0
+    has_header = header[:2] == ["titolare", "prescrizione"]
+    start_idx = 1 if has_header else 0
+    has_struttura = has_header and "struttura" in header
 
     with db.atomic():
         for line_no, row in enumerate(rows[start_idx:], start=start_idx + 1):
             stats.processed += 1
-            padded = [c.strip() for c in row] + [""] * max(0, 8 - len(row))
-            (
-                titolare_nome,
-                prescrizione_pdf,
-                esame_nome,
-                zona_macro,
-                specifico,
-                data_prescr_raw,
-                data_app_raw,
-                esito_pdf,
-            ) = padded[:8]
+            if has_struttura:
+                padded = [c.strip() for c in row] + [""] * max(0, 9 - len(row))
+                (
+                    titolare_nome,
+                    prescrizione_pdf,
+                    esame_nome,
+                    zona_macro,
+                    specifico,
+                    struttura,
+                    data_prescr_raw,
+                    data_app_raw,
+                    esito_pdf,
+                ) = padded[:9]
+            else:
+                padded = [c.strip() for c in row] + [""] * max(0, 8 - len(row))
+                (
+                    titolare_nome,
+                    prescrizione_pdf,
+                    esame_nome,
+                    zona_macro,
+                    specifico,
+                    data_prescr_raw,
+                    data_app_raw,
+                    esito_pdf,
+                ) = padded[:8]
+                struttura = ""
 
             if not titolare_nome or not esame_nome:
                 stats.skipped += 1
@@ -804,6 +858,7 @@ def import_analisi(csv_path: Path) -> ImportStats:
                 esame=esame_obj,
                 zona=zona_obj,
                 specifico=specifico,
+                struttura=struttura,
                 data_prescrizione=data_prescr,
                 data_appuntamento=data_app,
                 esito=esito_pdf,

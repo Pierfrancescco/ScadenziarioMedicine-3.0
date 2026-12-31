@@ -140,6 +140,34 @@ class AnalisiStorageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.service.set_titolare_pdf_dir("  ", "D:/Analisi/Mario")
 
+    def test_analisi_struttura_crud_and_csv_9col(self) -> None:
+        created = self.service.create_analisi(
+            AnalisiDTO(
+                titolare="Mario Rossi",
+                prescrizione="p.pdf",
+                esame="Risonanza Magnetica",
+                zona="Arti Superiori",
+                specifico="Spalla",
+                struttura="Centro Diagnostico Rossi",
+                data_prescrizione=date(2026, 12, 1),
+                data_appuntamento=datetime(2027, 3, 10, 9, 0),
+            )
+        )
+        self.assertEqual(created.struttura, "Centro Diagnostico Rossi")
+        loaded = self.service.list_analisi(titolare="Mario Rossi")
+        self.assertEqual(loaded[0].struttura, "Centro Diagnostico Rossi")
+
+        csv_9 = self.tmp_dir / "analisi_9.csv"
+        csv_9.write_text(
+            "titolare,prescrizione,esame,zona,specifico,struttura,data_prescrizione,data_appuntamento,esito\n"
+            "Anna Bianchi,p2.pdf,SANGUE,SISTEMICI,SANGUE,Laboratorio Analisi Nord,10/12/2026,15/01/2027 08:30,\n",
+            encoding="utf-8",
+        )
+        stats = import_analisi(csv_9)
+        self.assertEqual((stats.processed, stats.inserted, len(stats.errors)), (1, 1, 0))
+        anna_rows = self.service.list_analisi(titolare="Anna Bianchi")
+        self.assertEqual(anna_rows[0].struttura, "Laboratorio Analisi Nord")
+
 
 if __name__ == "__main__":
     unittest.main()

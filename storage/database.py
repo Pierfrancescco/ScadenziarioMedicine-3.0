@@ -73,6 +73,8 @@ def _ensure_schema_migrations() -> None:
         db.execute_sql("ALTER TABLE analisi ADD COLUMN annullata INTEGER NOT NULL DEFAULT 0;")
     if "notifiche_inviate" not in analisi_cols:
         db.execute_sql("ALTER TABLE analisi ADD COLUMN notifiche_inviate VARCHAR(255) NOT NULL DEFAULT '';")
+    if "struttura" not in analisi_cols:
+        db.execute_sql("ALTER TABLE analisi ADD COLUMN struttura VARCHAR(200) NOT NULL DEFAULT '';")
 
     visite_cols = {row[1] for row in db.execute_sql("PRAGMA table_info(visite);").fetchall()}
     if "medico" not in visite_cols:

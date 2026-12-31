@@ -112,6 +112,7 @@ class Analisi(BaseModel):
     esame = ForeignKeyField(Esame, backref="analisi", on_delete="RESTRICT")
     zona = ForeignKeyField(Zona, backref="analisi", null=True, on_delete="SET NULL")
     specifico = CharField(default="", max_length=200)
+    struttura = CharField(default="", max_length=200)
     data_prescrizione = DateField(null=True)
     data_appuntamento = DateTimeField(null=True)
     esito = CharField(default="", max_length=512)

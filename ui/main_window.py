@@ -317,6 +317,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 item.esame,
                 item.zona,
                 item.specifico,
+                item.struttura,
                 _fmt_date(item.data_prescrizione),
                 _fmt_datetime(item.data_appuntamento),
                 item.esito if item.esito else ("ANNULLATA" if item.annullata else ""),

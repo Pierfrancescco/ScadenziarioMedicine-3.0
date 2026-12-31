@@ -210,6 +210,7 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
         self.comboBoxZone.blockSignals(False)
         self._reload_distretti(analisi.zona)
         self.comboBoxSpecifico.setCurrentText(analisi.specifico)
+        self.lineEditStruttura.setText(analisi.struttura)
 
         if analisi.data_prescrizione is not None:
             self.dateEditPrescrizione.setDate(
@@ -264,6 +265,7 @@ class InserisciAnalisiDialog(QtWidgets.QDialog):
             esame=self.comboBoxEsami.currentText().strip(),
             zona=self.comboBoxZone.currentText().strip(),
             specifico=self.comboBoxSpecifico.currentText().strip(),
+            struttura=self.lineEditStruttura.text().strip(),
             data_prescrizione=data_prescr,
             data_appuntamento=data_app,
             esito=esito_pdf,

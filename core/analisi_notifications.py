@@ -80,6 +80,7 @@ def collect_due_analisi_notifications(
             continue
 
         sent = parse_sent_tags(item.notifiche_inviate)
+        dove = f" presso {item.struttura.strip()}" if item.struttura.strip() else ""
 
         # 1. Analisi / visita annullata -> una sola notifica di annullamento, poi stop
         if item.annullata:
@@ -93,7 +94,7 @@ def collect_due_analisi_notifications(
                     AnalisiNotificationItem(
                         analisi=item,
                         tag="annullata",
-                        messaggio=f"ANNULLATA: {item.titolare} - {item.esame}{when}",
+                        messaggio=f"ANNULLATA: {item.titolare} - {item.esame}{dove}{when}",
                     )
                 )
             continue
@@ -106,7 +107,7 @@ def collect_due_analisi_notifications(
                     AnalisiNotificationItem(
                         analisi=item,
                         tag="da_prenotare",
-                        messaggio=f"DA PRENOTARE: {item.titolare} - {item.esame}{spec}",
+                        messaggio=f"DA PRENOTARE: {item.titolare} - {item.esame}{spec}{dove}",
                     )
                 )
             continue
@@ -125,7 +126,7 @@ def collect_due_analisi_notifications(
                 AnalisiNotificationItem(
                     analisi=item,
                     tag="conferma",
-                    messaggio=f"PRENOTAZIONE CONFERMATA: {item.titolare} - {item.esame}{spec} il {when_str}",
+                    messaggio=f"PRENOTAZIONE CONFERMATA: {item.titolare} - {item.esame}{spec}{dove} il {when_str}",
                 )
             )
 
@@ -136,7 +137,7 @@ def collect_due_analisi_notifications(
                 AnalisiNotificationItem(
                     analisi=item,
                     tag=tag,
-                    messaggio=f"{prefix}: {item.titolare} - {item.esame}{spec} il {when_str}",
+                    messaggio=f"{prefix}: {item.titolare} - {item.esame}{spec}{dove} il {when_str}",
                 )
             )
 

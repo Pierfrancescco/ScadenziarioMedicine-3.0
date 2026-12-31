@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>700</width>
-    <height>560</height>
+    <height>596</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -317,6 +317,26 @@ QPushButton#buttonInserisci:pressed {
       </layout>
      </item>
      <item row="5" column="0">
+      <widget class="QLabel" name="labelStruttura">
+       <property name="text">
+        <string>Struttura</string>
+       </property>
+       <property name="toolTip">
+        <string>Etichetta della struttura sanitaria, laboratorio o ospedale</string>
+       </property>
+      </widget>
+     </item>
+     <item row="5" column="1">
+      <widget class="QLineEdit" name="lineEditStruttura">
+       <property name="placeholderText">
+        <string>es. Laboratorio / Poliambulatorio / Ospedale</string>
+       </property>
+       <property name="toolTip">
+        <string>Inserisci il nome della struttura dove effettuare l'esame</string>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="0">
       <widget class="QLabel" name="labelDataPrescrizione">
        <property name="text">
         <string>Data Prescrizione</string>
@@ -326,7 +346,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="5" column="1">
+     <item row="6" column="1">
       <widget class="QDateEdit" name="dateEditPrescrizione">
        <property name="toolTip">
         <string>Data della prescrizione medica</string>
@@ -339,7 +359,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="6" column="0">
+     <item row="7" column="0">
       <widget class="QLabel" name="labelDataAppuntamento">
        <property name="text">
         <string>Data Appuntamento</string>
@@ -349,7 +369,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="6" column="1">
+     <item row="7" column="1">
       <layout class="QHBoxLayout" name="appuntamentoLayout">
        <property name="spacing">
         <number>10</number>
@@ -382,7 +402,7 @@ QPushButton#buttonInserisci:pressed {
        </item>
       </layout>
      </item>
-     <item row="7" column="0">
+     <item row="8" column="0">
       <widget class="QLabel" name="labelPrescrizionePdf">
        <property name="text">
         <string>Prescrizione PDF</string>
@@ -392,7 +412,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="7" column="1">
+     <item row="8" column="1">
       <layout class="QHBoxLayout" name="prescrizioneLayout">
        <property name="spacing">
         <number>8</number>
@@ -422,7 +442,7 @@ QPushButton#buttonInserisci:pressed {
        </item>
       </layout>
      </item>
-     <item row="8" column="0">
+     <item row="9" column="0">
       <widget class="QLabel" name="labelEsitoPdf">
        <property name="text">
         <string>Esito PDF</string>
@@ -432,7 +452,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="8" column="1">
+     <item row="9" column="1">
       <layout class="QHBoxLayout" name="esitoLayout">
        <property name="spacing">
         <number>8</number>
@@ -462,7 +482,7 @@ QPushButton#buttonInserisci:pressed {
        </item>
       </layout>
      </item>
-     <item row="9" column="0">
+     <item row="10" column="0">
       <widget class="QLabel" name="labelStato">
        <property name="text">
         <string>Stato</string>
@@ -472,7 +492,7 @@ QPushButton#buttonInserisci:pressed {
        </property>
       </widget>
      </item>
-     <item row="9" column="1">
+     <item row="10" column="1">
       <widget class="QCheckBox" name="checkBoxAnnullata">
        <property name="toolTip">
         <string>Seleziona se l'esame o la visita è stata annullata</string>
@@ -542,6 +562,7 @@ QPushButton#buttonInserisci:pressed {
   <tabstop>comboBoxEsami</tabstop>
   <tabstop>comboBoxZone</tabstop>
   <tabstop>comboBoxSpecifico</tabstop>
+  <tabstop>lineEditStruttura</tabstop>
   <tabstop>dateEditPrescrizione</tabstop>
   <tabstop>checkBoxAppuntamento</tabstop>
   <tabstop>dateTimeEditAppuntamento</tabstop>

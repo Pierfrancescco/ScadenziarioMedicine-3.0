@@ -373,6 +373,11 @@ QComboBox:hover {
                 </column>
                 <column>
                  <property name="text">
+                  <string>Struttura</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
                   <string>Data Prescrizione</string>
                  </property>
                 </column>

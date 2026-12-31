@@ -49,6 +49,7 @@ def _analisi_to_dto(row: Analisi) -> AnalisiDTO:
         esame=row.esame.categoria,
         zona=zona_name,
         specifico=spec_name,
+        struttura=row.struttura or "",
         data_prescrizione=row.data_prescrizione,
         data_appuntamento=row.data_appuntamento,
         esito=row.esito,
@@ -181,6 +182,7 @@ class PeeweeAnalisiRepository:
                 esame=esame_obj,
                 zona=zona_obj,
                 specifico=analisi.specifico.strip(),
+                struttura=analisi.struttura.strip(),
                 data_prescrizione=analisi.data_prescrizione,
                 data_appuntamento=analisi.data_appuntamento,
                 esito=analisi.esito.strip(),
@@ -207,6 +209,7 @@ class PeeweeAnalisiRepository:
             row.esame = _get_or_create_esame(analisi.esame)
             row.zona = _get_or_create_zona(analisi.zona, analisi.specifico)
             row.specifico = analisi.specifico.strip()
+            row.struttura = analisi.struttura.strip()
             row.data_prescrizione = analisi.data_prescrizione
             row.data_appuntamento = analisi.data_appuntamento
             row.esito = analisi.esito.strip()
