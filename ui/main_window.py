@@ -12,6 +12,12 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 from core.analisi_notifications import AnalisiNotificationService
 from core.analisi_services import AnalisiService
 from core.config import AppConfig
+from core.csv_sync import (
+    export_analisi_csv,
+    export_farmaci_csv,
+    export_ricette_csv,
+    export_visite_csv,
+)
 from core.ignore_list import load_ignored_farmaci
 from core.models import AnalisiDTO, RicettaDTO, VisitaDTO
 from core.notifications import (
@@ -107,6 +113,29 @@ class MainWindow(QtWidgets.QMainWindow):
         self.refresh_analisi()
         self.refresh_visite()
         self._ensure_task_in_background()
+
+    def _sync_farmaci_csv(self) -> None:
+        try:
+            export_ricette_csv(self._service.list_ricette(), self._config.csv_dir / "scadenziario.csv")
+            export_farmaci_csv(self._service.list_farmaci(), self._config.csv_dir / "elenco-farmaci.csv")
+        except Exception:
+            logger.exception("Errore sincronizzazione CSV Farmaci")
+
+    def _sync_analisi_csv(self) -> None:
+        if self._analisi_service is None:
+            return
+        try:
+            export_analisi_csv(self._analisi_service.list_analisi(), self._config.csv_dir / "Analisi.csv")
+        except Exception:
+            logger.exception("Errore sincronizzazione CSV Analisi")
+
+    def _sync_visite_csv(self) -> None:
+        if self._visite_service is None:
+            return
+        try:
+            export_visite_csv(self._visite_service.list_visite(), self._config.csv_dir / "visite.csv")
+        except Exception:
+            logger.exception("Errore sincronizzazione CSV Visite")
 
     def _ensure_task_in_background(self) -> None:
         """Verifica in background che il task pianificato Windows alle 08:00 sia registrato."""
@@ -455,6 +484,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_farmaci()
+            self._sync_farmaci_csv()
             self._trigger_background_notifications("farmaci")
 
     def _on_ritirato(self) -> None:
@@ -473,6 +503,7 @@ class MainWindow(QtWidgets.QMainWindow):
             )
             return
         self.refresh_farmaci()
+        self._sync_farmaci_csv()
 
     def _on_elimina_record(self) -> None:
         dto = self._selected_ricetta()
@@ -498,6 +529,7 @@ class MainWindow(QtWidgets.QMainWindow):
             )
             return
         self.refresh_farmaci()
+        self._sync_farmaci_csv()
 
     def _open_pdf(self, raw_pdf: str, subfolder: str, empty_message: str) -> None:
         cleaned = raw_pdf.strip()
@@ -542,6 +574,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_farmaci()
+            self._sync_farmaci_csv()
             self._trigger_background_notifications("farmaci")
 
     def _on_analisi_inserisci(self) -> None:
@@ -555,6 +588,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_analisi()
+            self._sync_analisi_csv()
             self._trigger_background_notifications("analisi")
 
     def _on_analisi_prescrizione(self) -> None:
@@ -591,6 +625,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_analisi()
+            self._sync_analisi_csv()
             self._trigger_background_notifications("analisi")
 
     def _on_analisi_elimina(self) -> None:
@@ -619,6 +654,7 @@ class MainWindow(QtWidgets.QMainWindow):
             )
             return
         self.refresh_analisi()
+        self._sync_analisi_csv()
 
     def refresh_visite(self) -> None:
         if self._visite_service is None:
@@ -685,6 +721,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_visite()
+            self._sync_visite_csv()
             self._trigger_background_notifications("visite")
 
     def _on_visite_prescrizione(self) -> None:
@@ -721,6 +758,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.refresh_visite()
+            self._sync_visite_csv()
             self._trigger_background_notifications("visite")
 
     def _on_visite_elimina(self) -> None:
@@ -749,3 +787,4 @@ class MainWindow(QtWidgets.QMainWindow):
             )
             return
         self.refresh_visite()
+        self._sync_visite_csv()

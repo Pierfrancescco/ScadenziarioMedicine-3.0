@@ -206,6 +206,46 @@ class ErrorHandlingAndAttachmentsTests(unittest.TestCase):
             self.assertTrue(ensure_notification_task_registered(self.tmp_dir))
             mock_run.assert_not_called()
 
+    def test_csv_sync_exports_all_sections_utf8_sig(self) -> None:
+        from core.csv_sync import (
+            export_analisi_csv,
+            export_farmaci_csv,
+            export_ricette_csv,
+            export_visite_csv,
+        )
+        from core.models import AnalisiDTO, FarmacoDTO, RicettaDTO, VisitaDTO
+
+        f_csv = self.tmp_dir / "elenco-farmaci.csv"
+        r_csv = self.tmp_dir / "scadenziario.csv"
+        a_csv = self.tmp_dir / "Analisi.csv"
+        v_csv = self.tmp_dir / "visite.csv"
+
+        self.assertTrue(export_farmaci_csv([FarmacoDTO("CARDURA", "2", "Compresse", "30")], f_csv))
+        self.assertTrue(
+            export_ricette_csv(
+                [RicettaDTO("Mario", "CARDURA", "2", "30", 1, "Compresse", date(2026, 12, 1), date(2027, 1, 1), True, "r.pdf")],
+                r_csv,
+            )
+        )
+        self.assertTrue(
+            export_analisi_csv(
+                [AnalisiDTO("Mario", "p.pdf", "SANGUE", "SISTEMICI", "SANGUE", date(2026, 12, 1), datetime(2027, 1, 10, 8, 30), struttura="S. Luca")],
+                a_csv,
+            )
+        )
+        self.assertTrue(
+            export_visite_csv(
+                [VisitaDTO("Mario", "Diabetologia", "Gambero Federica", "Via del vespro", "Controllo", date(2026, 12, 1), datetime(2027, 5, 31, 17, 30))],
+                v_csv,
+            )
+        )
+
+        # Verifica UTF-8 BOM + contenuti
+        self.assertTrue(a_csv.read_bytes().startswith(b"\xef\xbb\xbf"))
+        self.assertIn("S. Luca", a_csv.read_text(encoding="utf-8-sig"))
+        self.assertIn("Gambero Federica,Via del vespro", v_csv.read_text(encoding="utf-8-sig"))
+        self.assertIn("Sì", r_csv.read_text(encoding="utf-8-sig"))
+
 
 if __name__ == "__main__":
     unittest.main()
