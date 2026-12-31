@@ -17,7 +17,7 @@
    </size>
   </property>
   <property name="windowTitle">
-   <string>Scadenziario Farmaci ver. 3.0</string>
+   <string>Scadenziario Salute v3.1.0</string>
   </property>
   <property name="windowIcon">
    <iconset resource="../resource.qrc">
@@ -228,7 +228,7 @@ QComboBox:hover {
              <string>Passa tra le schede Farmaci, Analisi e Visite</string>
             </property>
             <property name="currentIndex">
-             <number>2</number>
+             <number>0</number>
             </property>
             <widget class="QWidget" name="tabFarmaci">
              <property name="toolTip">

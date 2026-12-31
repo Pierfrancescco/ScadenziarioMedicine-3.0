@@ -28,6 +28,7 @@ from core.notifications import (
 )
 from core.services import FarmaciService
 from core.task_scheduler import ensure_notification_task_registered
+from core.version import __version__
 from core.visite_notifications import VisiteNotificationService
 from core.visite_services import VisiteService
 from ui.inserisci_analisi_dialog import InserisciAnalisiDialog
@@ -102,6 +103,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         ui_path = self._config.resource_path("ui", "main.ui")
         load_ui_safe(ui_path, self)
+        self.setWindowTitle(f"Scadenziario Salute v{__version__}")
 
         self._load_images()
         self._configure_tables()

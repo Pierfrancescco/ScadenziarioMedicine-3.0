@@ -13,6 +13,7 @@ from PyQt6 import QtGui, QtWidgets
 from core.analisi_services import AnalisiService
 from core.config import load_config
 from core.services import FarmaciService
+from core.version import __version__
 from core.visite_services import VisiteService
 from storage.analisi_repository import PeeweeAnalisiRepository
 from storage.database import db, init_database
@@ -40,7 +41,7 @@ def _set_windows_app_id() -> None:
         return
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            "JorgianDevelopment.ScadenziarioSalute.3.0"
+            f"JorgianDevelopment.ScadenziarioSalute.{__version__}"
         )
     except Exception as exc:
         logging.debug("Impossibile impostare AppUserModelID Windows: %s", exc)
